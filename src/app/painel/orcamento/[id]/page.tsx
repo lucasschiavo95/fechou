@@ -5,6 +5,7 @@ import { buscarOrcamento, eventos, origem } from '@/lib/dados';
 import { data, dataHora, dinheiro } from '@/lib/format';
 import { devido, etapa, numero, STATUS, valorSinal, type Status } from '@/lib/orc';
 import Copiar from '@/components/Copiar';
+import { documentos, NOME_DOC } from '@/lib/cobranca';
 import { excluirOrcamento, marcarSinal, mudarStatus, novoLink } from '../../acoes';
 import { mensagemEnvio } from '../../mensagens';
 import { listarServicos } from '@/lib/servicos';
@@ -59,7 +60,7 @@ export default async function PaginaOrcamento({ params, searchParams }: { params
           <p className="note" style={{ marginTop: 0 }}>Quem tem o link vê o orçamento, aprova e paga. Não precisa de conta.</p>
           <div className="linkbox"><input readOnly value={link} aria-label="Link do cliente" /><Copiar texto={link} /></div>
           <div className="acts">
-            {o.status !== 'pago' && o.status !== 'recusado' && <a className="btn wa" href={m.href}>{m.rotulo} no WhatsApp</a>}
+            {o.status !== 'recusado' && <a className="btn wa" href={m.href}>{m.rotulo} no WhatsApp</a>}
             <a className="btn" href={link} target="_blank" rel="noopener">Ver como o cliente vê</a>
           </div>
 
@@ -78,6 +79,14 @@ export default async function PaginaOrcamento({ params, searchParams }: { params
             {o.status === 'pago' && <form action={mudarStatus.bind(null, o.id, 'aprovado' as Status)}><button>Desfazer pagamento</button></form>}
             {o.status !== 'recusado' && o.status !== 'pago' && <form action={mudarStatus.bind(null, o.id, 'recusado' as Status)}><button className="link">Cliente recusou</button></form>}
             {o.status === 'recusado' && <form action={mudarStatus.bind(null, o.id, 'aberto' as Status)}><button className="link">Reabrir</button></form>}
+          </div>
+
+          <h3 style={{ marginTop: 22 }}>PDF</h3>
+          <p className="note" style={{ marginTop: 0 }}>Para imprimir ou mandar como arquivo. O link do cliente continua sendo o jeito mais fácil de aprovar e pagar.</p>
+          <div className="acts">
+            {documentos(o).map((d) => (
+              <a key={d} className="btn" href={`${link}/pdf?doc=${d}`} target="_blank" rel="noopener">{NOME_DOC[d]}</a>
+            ))}
           </div>
 
           <h3 style={{ marginTop: 22 }}>Histórico</h3>

@@ -5,7 +5,7 @@ export type TipoChave = 'cel' | 'doc' | 'email' | 'evp';
 export const ascii = (s: string) =>
   String(s || '')
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^\x20-\x7E]/g, '')
     .trim();
 

@@ -10,7 +10,10 @@ export function mensagemEnvio(o: Orcamento, u: Pick<Perfil, 'nome'>, link: strin
   const e = etapa(o);
   let texto: string;
   let rotulo: string;
-  if (o.status === 'aprovado' && e === 'sinal') {
+  if (o.status === 'pago') {
+    rotulo = 'Enviar recibo';
+    texto = `${oi} Obrigado pelo pagamento de ${dinheiro(total)} do orçamento nº ${numero(o.numero)}. Seu recibo está aqui, dá para baixar em PDF:\n${link}`;
+  } else if (o.status === 'aprovado' && e === 'sinal') {
     rotulo = 'Cobrar sinal';
     texto = `${oi} Para confirmar o serviço do orçamento nº ${numero(o.numero)}, falta só o sinal de ${dinheiro(valorSinal(o))}. O Pix está aqui:\n${link}`;
   } else if (o.status === 'aprovado') {

@@ -8,7 +8,7 @@ import { q } from '@/lib/db';
 import { buscarPorToken, registrar } from '@/lib/dados';
 import { agendaTexto, corValida, data, dinheiro, iniciais, tintaSobre } from '@/lib/format';
 import { devido, etapa, linkWhats, numero, totais, valorSinal, validoAte, vencido } from '@/lib/orc';
-import { conferirChave, pixCopiaECola } from '@/lib/pix';
+import { documentos, pixDoOrcamento } from '@/lib/cobranca';
 import Copiar from '@/components/Copiar';
 import { aprovar, avisarPagamento } from './acoes';
 import Ajuste from './Ajuste';
@@ -50,9 +50,7 @@ export default async function PaginaCliente({ params }: P) {
   const e = etapa(o);
   const falta = devido(o);
   const venc = vencido(o);
-  const conf = conferirChave(dono.pix_tipo, dono.pix_chave);
-  const chave = conf.ok ? conf.chave : '';
-  const pix = e !== 'pago' && chave ? pixCopiaECola({ chave, nome: dono.pix_nome || dono.nome, cidade: dono.cidade, valor: falta, txid: `ORC${numero(o.numero)}${e === 'sinal' ? 'S' : e === 'restante' ? 'R' : ''}` }) : '';
+  const pix = pixDoOrcamento(o, dono).codigo;
   const qr = pix ? await QRCode.toString(pix, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#111111', light: '#ffffff' } }) : '';
   const cor = corValida(dono.cor);
   const falar = dono.whats ? linkWhats(dono.whats, `Olá! Tenho uma dúvida sobre o orçamento nº ${numero(o.numero)}.`) : '';
@@ -137,6 +135,11 @@ export default async function PaginaCliente({ params }: P) {
         </>
       )}
 
+      <div className="acts" style={{ justifyContent: 'center' }}>
+        {documentos(o).reverse().map((d) => (
+          <a key={d} className="btn" href={`/o/${token}/pdf?doc=${d}`} target="_blank" rel="noopener">{e === 'pago' && d === 'recibo' ? 'Baixar recibo em PDF' : d === 'orcamento' ? 'Baixar orçamento em PDF' : 'Baixar recibo do sinal em PDF'}</a>
+        ))}
+      </div>
       {falar && <div className="acts" style={{ justifyContent: 'center' }}><a className="btn wa" href={falar}>Falar com {dono.nome} no WhatsApp</a></div>}
       <p className="rodape">Orçamento feito com Fechou</p>
     </main>

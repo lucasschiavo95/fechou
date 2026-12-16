@@ -17,7 +17,7 @@ const LISTAS: [RegExp, Lista][] = [
 
 const GERAL: Lista = [['Visita técnica', 80], ['Mão de obra (hora)', 60], ['Deslocamento', 30]];
 
-const sem = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const sem = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 export function exemplosPara(profissao: string): Lista {
   const p = sem(profissao || '');

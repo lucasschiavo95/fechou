@@ -27,7 +27,14 @@ O profissional monta o orçamento e manda um link pelo WhatsApp. O cliente abre 
   - tem os botões "Aprovar" e "Quero mudar alguma coisa";
   - gera o Pix com o valor certo: primeiro o sinal, depois o restante;
   - tem o botão "Já paguei";
-  - vira recibo quando o orçamento está pago.
+  - vira recibo quando o orçamento está pago;
+  - tem os botões para baixar o PDF.
+- **PDF** (`/o/<token>/pdf`), que o profissional e o cliente podem baixar:
+  - **orçamento:** itens, totais, sinal, validade e o QR Code do Pix do valor que falta;
+  - **recibo do sinal:** quando o sinal foi recebido;
+  - **recibo:** quando está pago, com o valor por extenso, a cidade, a data e o espaço para a assinatura.
+
+  Orçamentos longos viram várias páginas numeradas. Depois de pago, o botão do WhatsApp manda o recibo.
 - **Painel:**
   - lista dos orçamentos com a situação de cada um;
   - totais a receber;
@@ -112,12 +119,12 @@ O arquivo `.env.example` mostra as variáveis. Para testar localmente com um ban
 
 ## Limites desta versão
 
+- O PDF usa as fontes padrão do PDF (Helvetica): acentos do português saem certos, mas emoji somem e letras de outros alfabetos viram "?".
 - **O pagamento não é confirmado automaticamente.** O Pix é estático: o cliente avisa que pagou e o profissional confere no app do banco antes de marcar como pago. Para confirmar sozinho, é preciso integrar um provedor de Pix com webhook (Mercado Pago, Efí, Asaas etc.).
 - O limite de tentativas por aparelho usa o IP que a hospedagem informa. Na Vercel, esse IP é confiável. Em outra hospedagem, confira se o cabeçalho `x-forwarded-for` não pode ser falsificado.
 - Ainda não dá para trocar a senha pelo painel, só por "Esqueci minha senha".
 - Ainda não dá para escolher quais avisos receber: é tudo ou nada, por e-mail e por aparelho.
 - Ainda falta trazer do protótipo:
-  - PDF do orçamento e do recibo;
   - agenda;
   - faturamento por mês;
   - envio de logo.
@@ -133,7 +140,8 @@ O arquivo `.env.example` mostra as variáveis. Para testar localmente com um ban
   - banco (`db.ts`, `schema.ts`, `dados.ts`);
   - sessão (`auth.ts`), limite de tentativas (`limite.ts`), e-mail (`email.ts`) e avisos (`avisos.ts`);
   - Pix (`pix.ts`, com testes);
-  - regras do orçamento (`orc.ts`), catálogo (`servicos.ts`, `exemplos.ts`);
+  - regras do orçamento (`orc.ts`), cobrança e documentos (`cobranca.ts`), catálogo (`servicos.ts`, `exemplos.ts`);
+  - PDF (`pdf.ts`, com pdfkit) e valor por extenso (`extenso.ts`, com testes);
   - formatação (`format.ts`).
 
 Feito com Next.js 15, React 19, Postgres (`pg` em produção, PGlite localmente) e `jose` para a sessão.
