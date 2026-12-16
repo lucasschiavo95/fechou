@@ -1,22 +1,24 @@
 import Link from 'next/link';
 import { exigirUsuario } from '@/lib/auth';
+import { iniciais } from '@/lib/format';
 import { sair } from './acoes';
 import Abas from './Abas';
+import Conta from './Conta';
+import { Avisos } from '@/components/Aviso';
 
 export default async function PainelLayout({ children }: { children: React.ReactNode }) {
-  await exigirUsuario();
+  const u = await exigirUsuario();
   return (
     <>
       <header className="top band">
         <div className="wrap">
           <Link href="/painel" className="marca">Fechou</Link>
-          <div className="menu">
-            <Abas />
-            <form action={sair}><button>Sair</button></form>
-          </div>
+          <Abas />
+          <Conta iniciais={iniciais(u.nome)} nome={u.nome} sair={sair} />
         </div>
       </header>
-      <main className="band"><div className="wrap">{children}</div></main>
+      <main className="band painel"><div className="wrap">{children}</div></main>
+      <Avisos />
     </>
   );
 }

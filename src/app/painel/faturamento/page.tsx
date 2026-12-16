@@ -6,7 +6,7 @@ import { dinheiro } from '@/lib/format';
 import { devido } from '@/lib/orc';
 import Grafico from './Grafico';
 
-export const metadata = { title: 'Faturamento · Fechou' };
+export const metadata = { title: 'Ganhos · Fechou' };
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
@@ -49,8 +49,7 @@ export default async function Faturamento({ searchParams }: { searchParams: Prom
     <>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', alignItems: 'end' }}>
         <div>
-          <p><Link href="/painel">← Meus orçamentos</Link></p>
-          <h1 style={{ marginTop: 10 }}>Faturamento</h1>
+          <h1>Ganhos</h1>
           <p className="sub">O que você recebeu: os sinais na data em que foram marcados como recebidos e os pagamentos na data em que foram marcados como pagos.</p>
         </div>
         {anos.length > 1 && (

@@ -73,32 +73,36 @@ export async function salvarOrcamento(id: string | null, d: DadosOrcamento): Pro
   throw new Error('Não consegui salvar.');
 }
 
-export async function mudarStatus(id: string, status: Status) {
+// `avisou`: só para desfazer. Devolve o aviso de pagamento do cliente que a marcação tinha apagado.
+// (Quando a função é a ação de um formulário, o último argumento é o FormData: por isso o teste de tipo.)
+const quando = (v: unknown) => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : null);
+
+export async function mudarStatus(id: string, status: Status, avisou?: unknown) {
   const u = await exigirUsuario();
   if (!['aberto', 'ajuste', 'aprovado', 'pago', 'recusado'].includes(status)) return;
   await q(
     `update orcamentos set status=$3,
        pago_em = case when $3 = 'pago' then coalesce(pago_em, now()) else null end,
-       avisou_pagamento_em = case when $3 = 'pago' then null else avisou_pagamento_em end,
+       avisou_pagamento_em = case when $3 = 'pago' then null else coalesce($4::timestamptz, avisou_pagamento_em) end,
        aprovado_em = case when $3 in ('aprovado','pago') then coalesce(aprovado_em, now()) else aprovado_em end,
        atualizado_em = now()
      where id=$1 and usuario_id=$2`,
-    [id, u.id, status],
+    [id, u.id, status, quando(avisou)],
   );
   await registrar(id, 'status', status);
   revalidatePath('/painel');
   revalidatePath(`/painel/orcamento/${id}`);
 }
 
-export async function marcarSinal(id: string, recebido: boolean) {
+export async function marcarSinal(id: string, recebido: boolean, avisou?: unknown) {
   const u = await exigirUsuario();
   await q(
-    `update orcamentos set sinal_pago_em = ${recebido ? 'now()' : 'null'}, avisou_pagamento_em = case when $3 then null else avisou_pagamento_em end,
+    `update orcamentos set sinal_pago_em = ${recebido ? 'now()' : 'null'}, avisou_pagamento_em = case when $3 then null else coalesce($4::timestamptz, avisou_pagamento_em) end,
        status = case when $3 and status in ('aberto','ajuste') then 'aprovado' else status end,
        aprovado_em = case when $3 then coalesce(aprovado_em, now()) else aprovado_em end,
        atualizado_em = now()
      where id=$1 and usuario_id=$2`,
-    [id, u.id, recebido],
+    [id, u.id, recebido, quando(avisou)],
   );
   await registrar(id, recebido ? 'sinal_recebido' : 'sinal_desfeito');
   revalidatePath('/painel');

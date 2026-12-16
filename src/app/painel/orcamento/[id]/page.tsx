@@ -5,6 +5,7 @@ import { buscarOrcamento, eventos, origem } from '@/lib/dados';
 import { agendaTexto, data, dataHora, dinheiro } from '@/lib/format';
 import { devido, etapa, linkWhats, numero, primeiroNome, totais, valorSinal, type Status } from '@/lib/orc';
 import Copiar from '@/components/Copiar';
+import { BotaoAcao } from '@/components/Aviso';
 import { documentos, NOME_DOC } from '@/lib/cobranca';
 import { excluirOrcamento, marcarSinal, mudarStatus, novoLink } from '../../acoes';
 import { mensagemEnvio } from '../../mensagens';
@@ -116,21 +117,32 @@ export default async function PaginaOrcamento({ params, searchParams }: { params
   const situacaoPag = o.status === 'pago' ? 'pago' : e === 'sinal' ? (avisou ? 'cliente avisou que pagou' : 'aguarda sinal') : e === 'restante' ? `falta ${dinheiro(devido(o))}` : `a receber ${dinheiro(devido(o))}`;
   const ultimo = evs[0];
 
-  const botaoSinal = temSinal && o.status !== 'pago' && (
-    <form action={marcarSinal.bind(null, o.id, !o.sinal_pago_em)}>
-      <button className={principal === 'sinal' ? 'pri grande' : ''}>{o.sinal_pago_em ? 'Desmarcar sinal' : `Recebi o sinal de ${dinheiro(valorSinal(o))}`}</button>
-    </form>
-  );
+  const avisouEm = o.avisou_pagamento_em ? new Date(o.avisou_pagamento_em).toISOString() : undefined;
+  const botaoSinal = temSinal && o.status !== 'pago' && (o.sinal_pago_em ? (
+    <form action={marcarSinal.bind(null, o.id, false)}><button>Desmarcar sinal</button></form>
+  ) : (
+    <BotaoAcao
+      className={principal === 'sinal' ? 'pri grande' : ''}
+      acao={marcarSinal.bind(null, o.id, true)}
+      desfazer={marcarSinal.bind(null, o.id, false, avisouEm)}
+      rotulo={`Recebi o sinal de ${dinheiro(valorSinal(o))}`}
+      texto={`Sinal de ${dinheiro(valorSinal(o))} marcado como recebido`}
+    />
+  ));
   const botaoPago = o.status !== 'pago' && o.status !== 'recusado' && (
-    <form action={mudarStatus.bind(null, o.id, 'pago' as Status)}>
-      <button className={principal === 'pago' ? 'pri grande' : ''}>{principal === 'pago' ? `Recebi ${dinheiro(devido(o))}` : 'Marcar como pago'}</button>
-    </form>
+    <BotaoAcao
+      className={principal === 'pago' ? 'pri grande' : ''}
+      acao={mudarStatus.bind(null, o.id, 'pago' as Status)}
+      desfazer={mudarStatus.bind(null, o.id, o.status, avisouEm)}
+      rotulo={principal === 'pago' ? `Recebi ${dinheiro(devido(o))}` : 'Marcar como pago'}
+      texto={`Orçamento nº ${numero(o.numero)} marcado como pago`}
+    />
   );
 
   return (
     <div className="env">
       <div className="env-top">
-        <Link href="/painel">← Meus orçamentos</Link>
+        <Link href="/painel">← Início</Link>
         <Link className="btn" href={`/painel/orcamento/${o.id}/editar`}>Editar</Link>
       </div>
 
