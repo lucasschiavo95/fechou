@@ -7,6 +7,7 @@ import { q } from '@/lib/db';
 import { buscarOrcamento, novoId, novoToken, registrar } from '@/lib/dados';
 import { corValida } from '@/lib/format';
 import { conferirChave } from '@/lib/pix';
+import { contarUso } from '@/lib/servicos';
 import { limparItens, type Status } from '@/lib/orc';
 
 export type DadosOrcamento = {
@@ -61,6 +62,7 @@ export async function salvarOrcamento(id: string | null, d: DadosOrcamento): Pro
         [novo, u.id, novoToken(), ...campos],
       );
       await registrar(novo, 'criado');
+      await contarUso(u.id, d.itens.map((i) => String(i?.d ?? '')));
       revalidatePath('/painel');
       return { id: novo };
     } catch (e) {

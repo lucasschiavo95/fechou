@@ -93,4 +93,17 @@ create table push_inscricoes (
 create index push_inscricoes_usuario_idx on push_inscricoes (usuario_id);
 `;
 
-export const MIGRACOES = [V1, V2, V3];
+// Versão 4: catálogo de serviços do profissional.
+const V4 = `
+create table servicos (
+  id text primary key,
+  usuario_id text not null references usuarios(id) on delete cascade,
+  nome text not null,
+  preco numeric(12,2) not null default 0,
+  usos integer not null default 0,
+  criado_em timestamptz not null default now()
+);
+create unique index servicos_nome_idx on servicos (usuario_id, lower(nome));
+`;
+
+export const MIGRACOES = [V1, V2, V3, V4];

@@ -36,6 +36,8 @@ button:disabled{opacity:.6;cursor:default}
 .top nav{display:flex;gap:2px;overflow-x:auto}
 .top nav a{flex:none;padding:12px 12px;text-decoration:none;font-weight:600;color:#3b3b36;border-bottom:4px solid transparent}
 .top nav a[aria-current=page]{color:#111;border-color:#111}
+.top nav .curto{display:none}
+@media(max-width:600px){.top nav .longo{display:none}.top nav .curto{display:inline}.top nav a{padding:12px 8px}}
 .top button{background:none;border:0;color:#3b3b36;font-weight:600;padding:12px}
 .top :focus-visible{outline-color:#111}
 main{padding-block:24px 64px}
@@ -113,3 +115,19 @@ main{padding-block:24px 64px}
 .codigo{font-size:12px;word-break:break-all;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:8px;color:var(--mut)}
 details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 .rodape{text-align:center;color:var(--mut);font-size:13px;margin-top:28px}
+
+/* catálogo de serviços */
+.srvl{display:grid;grid-template-columns:minmax(0,1fr) 120px auto;gap:6px;align-items:center}
+.srvl .pri{padding:10px 10px;font-size:14px}
+.srvn{display:grid;grid-template-columns:minmax(0,1fr) 140px auto;gap:6px;align-items:end}
+@media(max-width:480px){.srvl{grid-template-columns:minmax(0,1fr) 88px auto}.srvn{grid-template-columns:minmax(0,1fr) auto}.srvn>:first-child{grid-column:1/-1}}
+.srvs{list-style:none;padding:0;margin:10px 0 0}
+.srv{padding:8px 0;border-top:1px solid var(--line)}
+.srv small{display:block;color:var(--mut);font-size:13px;margin-top:4px}
+.cat{margin-top:16px}
+.cat p{font-size:14px;color:var(--mut);margin:0 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+@media(max-width:600px){.chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity}}
+.chips button{flex:none;font-weight:600;font-size:14px;padding:8px 12px;border-radius:999px;min-height:44px;scroll-snap-align:start;white-space:nowrap}
+.chips button b{font-weight:800}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}

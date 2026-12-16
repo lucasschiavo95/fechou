@@ -16,6 +16,12 @@ O profissional monta o orçamento e manda um link pelo WhatsApp. O cliente abre 
 
   Se o tipo escolhido não bate com a chave, o app sugere o tipo certo. Depois de salvar, aparece um Pix de teste de R$ 1,00 para a pessoa pagar a si mesma e conferir.
 - Orçamento com itens, desconto, sinal de entrada (20% a 100%), data e endereço do serviço, validade e observações.
+- **Catálogo de serviços** (aba Serviços):
+  - cadastra os serviços de sempre, com o preço;
+  - quem está começando pode usar uma lista de exemplo da profissão (eletricista, encanador, pintor, diarista, beleza, montador, ar-condicionado, informática, pedreiro, jardineiro ou uma lista geral);
+  - no orçamento, os serviços aparecem como botões: um toque adiciona o item com o preço, e tocar de novo soma 1 na quantidade;
+  - os mais usados aparecem primeiro;
+  - itens digitados à mão podem ser guardados no catálogo com um toque.
 - **Link do cliente** (`/o/<token>`):
   - mostra o orçamento;
   - tem os botões "Aprovar" e "Quero mudar alguma coisa";
@@ -112,7 +118,6 @@ O arquivo `.env.example` mostra as variáveis. Para testar localmente com um ban
 - Ainda não dá para escolher quais avisos receber: é tudo ou nada, por e-mail e por aparelho.
 - Ainda falta trazer do protótipo:
   - PDF do orçamento e do recibo;
-  - catálogo de serviços salvos;
   - agenda;
   - faturamento por mês;
   - envio de logo.
@@ -122,13 +127,13 @@ O arquivo `.env.example` mostra as variáveis. Para testar localmente com um ban
 - `src/app/entrar`: login e criação de conta.
 - `src/app/recuperar`: "Esqueci minha senha" e a página que cria a senha nova.
 - `public/sw.js`: o service worker que mostra as notificações. `src/app/manifest.ts` permite instalar o app na tela de início.
-- `src/app/painel`: área do profissional (lista, editor de orçamento, perfil) e as ações no servidor.
+- `src/app/painel`: área do profissional (lista, editor de orçamento, catálogo de serviços, perfil) e as ações no servidor.
 - `src/app/o/[token]`: a página pública que o cliente abre.
 - `src/lib`:
   - banco (`db.ts`, `schema.ts`, `dados.ts`);
   - sessão (`auth.ts`), limite de tentativas (`limite.ts`), e-mail (`email.ts`) e avisos (`avisos.ts`);
   - Pix (`pix.ts`, com testes);
-  - regras do orçamento (`orc.ts`);
+  - regras do orçamento (`orc.ts`), catálogo (`servicos.ts`, `exemplos.ts`);
   - formatação (`format.ts`).
 
 Feito com Next.js 15, React 19, Postgres (`pg` em produção, PGlite localmente) e `jose` para a sessão.

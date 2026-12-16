@@ -7,6 +7,7 @@ import { devido, etapa, numero, STATUS, valorSinal, type Status } from '@/lib/or
 import Copiar from '@/components/Copiar';
 import { excluirOrcamento, marcarSinal, mudarStatus, novoLink } from '../../acoes';
 import { mensagemEnvio } from '../../mensagens';
+import { listarServicos } from '@/lib/servicos';
 import Editor from './Editor';
 
 export const metadata = { title: 'Orçamento · Fechou' };
@@ -28,13 +29,14 @@ export default async function PaginaOrcamento({ params, searchParams }: { params
   const u = await exigirUsuario();
   const { id } = await params;
   const { criado } = await searchParams;
+  const catalogo = (await listarServicos(u.id)).map((s) => ({ nome: s.nome, preco: s.preco }));
   if (id === 'novo') {
     return (
       <>
         <h1>Novo orçamento</h1>
         <p className="sub">Ao salvar, o Fechou gera um link para você mandar ao cliente pelo WhatsApp.</p>
         {!u.pix_chave && <p className="tag alerta" style={{ marginTop: 12 }}>Sem chave Pix cadastrada, o link não mostra o Pix. <Link href="/painel/perfil">Cadastrar agora</Link></p>}
-        <div className="ed"><Editor id={null} inicial={{ cliente: '', tel: '', itens: [], desconto: 0, sinal: 0, validade: u.validade || 15, agenda: '', endereco: '', obs: '' }} /></div>
+        <div className="ed"><Editor id={null} catalogo={catalogo} inicial={{ cliente: '', tel: '', itens: [], desconto: 0, sinal: 0, validade: u.validade || 15, agenda: '', endereco: '', obs: '' }} /></div>
       </>
     );
   }
@@ -50,7 +52,7 @@ export default async function PaginaOrcamento({ params, searchParams }: { params
       <h1 style={{ marginTop: 10 }}>Orçamento nº {numero(o.numero)}</h1>
       <p className="sub">Criado em {data(o.criado_em)}{o.cliente ? ` para ${o.cliente}` : ''} · {STATUS[o.status]}</p>
       <div className="ed">
-        <Editor id={o.id} inicial={{ cliente: o.cliente, tel: o.tel, itens: o.itens, desconto: o.desconto, sinal: o.sinal, validade: o.validade, agenda: o.agenda, endereco: o.endereco, obs: o.obs }} />
+        <Editor id={o.id} catalogo={catalogo} inicial={{ cliente: o.cliente, tel: o.tel, itens: o.itens, desconto: o.desconto, sinal: o.sinal, validade: o.validade, agenda: o.agenda, endereco: o.endereco, obs: o.obs }} />
         <aside className="side">
           {criado && <p className="ok" style={{ marginTop: 0, marginBottom: 10 }}>Orçamento salvo. Agora mande o link para o cliente.</p>}
           <h3>Link do cliente</h3>
