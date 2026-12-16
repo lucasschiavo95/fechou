@@ -2,8 +2,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { exigirUsuario } from '@/lib/auth';
 import { buscarOrcamento, eventos, origem } from '@/lib/dados';
-import { data, dataHora, dinheiro } from '@/lib/format';
-import { devido, etapa, linkWhats, numero, STATUS, valorSinal, type Status } from '@/lib/orc';
+import { agendaTexto, data, dataHora, dinheiro } from '@/lib/format';
+import { devido, etapa, linkWhats, numero, primeiroNome, totais, valorSinal, type Status } from '@/lib/orc';
 import Copiar from '@/components/Copiar';
 import { documentos, NOME_DOC } from '@/lib/cobranca';
 import { excluirOrcamento, marcarSinal, mudarStatus, novoLink } from '../../acoes';
@@ -21,7 +21,7 @@ const EVENTOS: Record<string, string> = {
   editado_reaprovar: 'Você editou depois da aprovação: o cliente precisa aprovar de novo',
   visto: 'Cliente abriu o link',
   aprovado: 'Cliente aprovou',
-  ajuste: 'Cliente pediu ajuste',
+  ajuste: 'Cliente pediu uma mudança',
   avisou_pagamento: 'Cliente avisou que pagou',
   sinal_recebido: 'Você marcou o sinal como recebido',
   sinal_desfeito: 'Você desmarcou o sinal',
@@ -29,12 +29,19 @@ const EVENTOS: Record<string, string> = {
   confirmou: 'Você abriu a confirmação do serviço no WhatsApp',
 };
 
-export default async function PaginaOrcamento({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ criado?: string }> }) {
+const STATUS_EV: Record<string, string> = {
+  pago: 'Você marcou como pago',
+  aprovado: 'Você marcou como aprovado',
+  recusado: 'Você marcou como recusado',
+  aberto: 'Você reabriu o orçamento',
+};
+
+export default async function PaginaOrcamento({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ criado?: string; salvo?: string }> }) {
   const u = await exigirUsuario();
   const { id } = await params;
-  const { criado } = await searchParams;
-  const catalogo = (await listarServicos(u.id)).map((s) => ({ nome: s.nome, preco: s.preco }));
+  const { criado, salvo } = await searchParams;
   if (id === 'novo') {
+    const catalogo = (await listarServicos(u.id)).map((s) => ({ nome: s.nome, preco: s.preco }));
     return (
       <>
         <h1>Novo orçamento</h1>
@@ -48,91 +55,213 @@ export default async function PaginaOrcamento({ params, searchParams }: { params
   if (!o) notFound();
   const [evs, base] = await Promise.all([eventos(o.id), origem()]);
   const link = `${base}/o/${o.token}`;
-  const m = mensagemEnvio(o, u, link);
+  const atualizado = o.status === 'aberto' && !!o.visto_em && (evs[0]?.tipo || '').startsWith('editado');
+  const m = mensagemEnvio(o, u, link, atualizado);
   const e = etapa(o);
+  const { total } = totais(o);
+  const temSinal = Number(o.sinal) > 0;
+  const nome = primeiroNome(o.cliente);
+  const quem = nome || 'O cliente';
+  const h = lerAgenda(o.agenda);
+  const aprovado = o.status === 'aprovado' || o.status === 'pago';
+  const avisou = !!o.avisou_pagamento_em && o.status !== 'pago';
+  const pedido = o.status === 'ajuste' ? evs.find((ev) => ev.tipo === 'ajuste')?.texto : '';
+
+  // O que fazer agora: uma frase e um botão principal, conforme a fase.
+  let titulo: string;
+  let dica = '';
+  let principal: 'whats' | 'editar' | 'sinal' | 'pago' | 'nenhum' = 'whats';
+  if (o.status === 'recusado') {
+    titulo = `${quem} recusou`;
+    dica = 'Se mudar de ideia, reabra o orçamento em Pagamento.';
+    principal = 'nenhum';
+  } else if (o.status === 'pago') {
+    titulo = 'Tudo pago';
+    dica = `Recebido em ${data(o.pago_em)}. Mande o recibo${nome ? ' para ' + nome : ''}.`;
+  } else if (avisou) {
+    titulo = `${quem} avisou que pagou`;
+    dica = `Avisou em ${dataHora(o.avisou_pagamento_em)}. Confira no app do banco se entrou ${dinheiro(devido(o))}; só então marque como recebido.`;
+    principal = e === 'sinal' ? 'sinal' : 'pago';
+  } else if (o.status === 'ajuste') {
+    titulo = `${quem} pediu uma mudança`;
+    dica = 'Edite o orçamento e mande de novo. O cliente aprova a versão nova.';
+    principal = 'editar';
+  } else if (o.status === 'aprovado' && e === 'sinal') {
+    titulo = 'Aprovado! Falta o sinal';
+    dica = `Cobre o sinal de ${dinheiro(valorSinal(o))} para confirmar a data.`;
+  } else if (o.status === 'aprovado') {
+    titulo = `Falta receber ${dinheiro(devido(o))}`;
+    dica = e === 'restante' ? `Sinal recebido em ${data(o.sinal_pago_em)}. Quando receber o resto, marque como pago.` : 'Quando receber, marque como pago.';
+  } else if (atualizado) {
+    titulo = nome ? `Mande a versão nova para ${nome}` : 'Mande a versão nova para o cliente';
+    dica = 'O link é o mesmo. O cliente vê as mudanças e aprova de novo.';
+  } else if (o.visto_em) {
+    titulo = `${quem} abriu, mas não aprovou ainda`;
+    dica = `Abriu em ${dataHora(o.visto_em)}. Se quiser, mande um lembrete.`;
+  } else {
+    titulo = nome ? `Agora mande para ${nome}` : 'Agora mande para o cliente';
+    dica = 'O cliente abre o link, aprova e paga com Pix. Não precisa de conta.';
+  }
+
+  const passos = [
+    { r: 'Criado', feito: true },
+    { r: 'Abriu', feito: !!o.visto_em || aprovado },
+    { r: 'Aprovou', feito: aprovado },
+    ...(temSinal ? [{ r: 'Sinal', feito: !!o.sinal_pago_em || o.status === 'pago' }] : []),
+    { r: 'Pago', feito: o.status === 'pago' },
+  ];
+  const atual = passos.findIndex((p) => !p.feito);
+
+  const resumo = [dinheiro(total), temSinal ? `sinal de ${dinheiro(valorSinal(o))}` : '', h ? agendaTexto(o.agenda) : ''].filter(Boolean).join(' · ');
+  const situacaoPag = o.status === 'pago' ? 'pago' : e === 'sinal' ? (avisou ? 'cliente avisou que pagou' : 'aguarda sinal') : e === 'restante' ? `falta ${dinheiro(devido(o))}` : `a receber ${dinheiro(devido(o))}`;
+  const ultimo = evs[0];
+
+  const botaoSinal = temSinal && o.status !== 'pago' && (
+    <form action={marcarSinal.bind(null, o.id, !o.sinal_pago_em)}>
+      <button className={principal === 'sinal' ? 'pri grande' : ''}>{o.sinal_pago_em ? 'Desmarcar sinal' : `Recebi o sinal de ${dinheiro(valorSinal(o))}`}</button>
+    </form>
+  );
+  const botaoPago = o.status !== 'pago' && o.status !== 'recusado' && (
+    <form action={mudarStatus.bind(null, o.id, 'pago' as Status)}>
+      <button className={principal === 'pago' ? 'pri grande' : ''}>{principal === 'pago' ? `Recebi ${dinheiro(devido(o))}` : 'Marcar como pago'}</button>
+    </form>
+  );
+
   return (
-    <>
-      <p><Link href="/painel">← Meus orçamentos</Link></p>
-      <h1 style={{ marginTop: 10 }}>Orçamento nº {numero(o.numero)}</h1>
-      <p className="sub">Criado em {data(o.criado_em)}{o.cliente ? ` para ${o.cliente}` : ''} · {STATUS[o.status]}</p>
-      <div className="ed">
-        <Editor id={o.id} catalogo={catalogo} inicial={{ cliente: o.cliente, tel: o.tel, itens: o.itens, desconto: o.desconto, sinal: o.sinal, validade: o.validade, agenda: o.agenda, endereco: o.endereco, obs: o.obs }} />
-        <aside className="side">
-          {criado && <p className="ok" style={{ marginTop: 0, marginBottom: 10 }}>Orçamento salvo. Agora mande o link para o cliente.</p>}
-          <h3>Link do cliente</h3>
-          <p className="note" style={{ marginTop: 0 }}>Quem tem o link vê o orçamento, aprova e paga. Não precisa de conta.</p>
-          <div className="linkbox"><input readOnly value={link} aria-label="Link do cliente" /><Copiar texto={link} /></div>
-          <div className="acts">
-            {o.status !== 'recusado' && <a className="btn wa" href={m.href}>{m.rotulo} no WhatsApp</a>}
-            <a className="btn" href={link} target="_blank" rel="noopener">Ver como o cliente vê</a>
+    <div className="env">
+      <div className="env-top">
+        <Link href="/painel">← Meus orçamentos</Link>
+        <Link className="btn" href={`/painel/orcamento/${o.id}/editar`}>Editar</Link>
+      </div>
+
+      <p className="env-num">Orçamento nº {numero(o.numero)}{o.cliente ? ` · ${o.cliente}` : ''}</p>
+      {(criado || salvo) && <p className="chip bom" role="status"><Check /> Salvo</p>}
+      <h1>{titulo}</h1>
+      <p className="sub">{resumo}</p>
+      {dica && <p className="env-dica">{dica}</p>}
+      {pedido && <blockquote className="pedido">“{pedido}”</blockquote>}
+
+      {o.status !== 'recusado' && (
+        <ol className="andamento" aria-label="Andamento">
+          {passos.map((p, i) => (
+            <li key={p.r} className={p.feito ? 'feito' : i === atual ? 'agora' : ''} aria-current={i === atual ? 'step' : undefined}>
+              <span aria-hidden="true">{p.feito && <Check />}</span>
+              {p.r}
+              {p.feito ? <span className="sr-only"> (feito)</span> : null}
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {(principal === 'sinal' || principal === 'pago') && (
+        <div className="env-acao">{principal === 'sinal' ? botaoSinal : botaoPago}</div>
+      )}
+      {principal === 'editar' && (
+        <div className="env-acao"><Link className="btn pri grande" href={`/painel/orcamento/${o.id}/editar`}>Editar orçamento</Link></div>
+      )}
+
+      {o.status !== 'recusado' && (
+        <>
+          <div className="zap">
+            <p>A mensagem que vai{o.tel ? '' : ' (você escolhe o contato no WhatsApp)'}</p>
+            <div className="balao">{m.texto}</div>
           </div>
-
-          <h3 style={{ marginTop: 22 }}>Pagamento</h3>
-          {o.status === 'pago' ? (
-            <p>Pago em {data(o.pago_em)}.</p>
-          ) : (
-            <p>{e === 'sinal' ? `Aguardando sinal de ${dinheiro(valorSinal(o))}.` : e === 'restante' ? `Sinal recebido em ${data(o.sinal_pago_em)}. Falta ${dinheiro(devido(o))}.` : `A receber: ${dinheiro(devido(o))}.`}</p>
-          )}
-          {o.avisou_pagamento_em && o.status !== 'pago' && <p className="tag alerta">Cliente avisou que pagou em {dataHora(o.avisou_pagamento_em)}. Confira no app do banco antes de marcar.</p>}
-          <div className="acts">
-            {Number(o.sinal) > 0 && o.status !== 'pago' && (
-              <form action={marcarSinal.bind(null, o.id, !o.sinal_pago_em)}><button>{o.sinal_pago_em ? 'Desmarcar sinal' : 'Sinal recebido'}</button></form>
-            )}
-            {o.status !== 'pago' && <form action={mudarStatus.bind(null, o.id, 'pago' as Status)}><button className="pri">Marcar como pago</button></form>}
-            {o.status === 'pago' && <form action={mudarStatus.bind(null, o.id, 'aprovado' as Status)}><button>Desfazer pagamento</button></form>}
-            {o.status !== 'recusado' && o.status !== 'pago' && <form action={mudarStatus.bind(null, o.id, 'recusado' as Status)}><button className="link">Cliente recusou</button></form>}
-            {o.status === 'recusado' && <form action={mudarStatus.bind(null, o.id, 'aberto' as Status)}><button className="link">Reabrir</button></form>}
+          <div className="env-bts">
+            <a className={`btn wa grande${principal === 'whats' ? '' : ' leve'}`} href={m.href}><Zap /> {m.rotulo} no WhatsApp</a>
+            <div className="lado">
+              <Copiar texto={link} rotulo="Copiar link" feito="Link copiado!" />
+              <a className="btn" href={link} target="_blank" rel="noopener">Ver como o cliente</a>
+            </div>
           </div>
+        </>
+      )}
 
-          {(() => {
-            const h = lerAgenda(o.agenda);
-            if (!h || o.status === 'recusado') return null;
-            const aprovado = o.status === 'aprovado' || o.status === 'pago';
-            return (
-              <>
-                <h3 style={{ marginTop: 22 }}>Serviço</h3>
-                <p style={{ marginTop: 0 }}>{porExtenso(h.dia).replace(/^./, (c) => c.toUpperCase())}, às {h.hora}{o.endereco ? `, em ${o.endereco}` : ''}.</p>
-                {o.confirmado_em && <p className="note" style={{ marginTop: 0 }}>Confirmação enviada em {data(o.confirmado_em)}.</p>}
-                {!aprovado && <p className="note" style={{ marginTop: 0 }}>Depois que o cliente aprovar, aparece aqui o botão para confirmar a data com ele.</p>}
-                <div className="acts">
-                  {aprovado && o.tel && <Confirmar id={o.id} href={linkWhats(o.tel, mensagemConfirmar(o, u.nome))} feito={!!o.confirmado_em} />}
-                  <a className="btn" href={`/painel/agenda/${o.id}/ics`} download>Pôr na agenda do celular</a>
-                </div>
-              </>
-            );
-          })()}
-
-          <h3 style={{ marginTop: 22 }}>PDF</h3>
-          <p className="note" style={{ marginTop: 0 }}>Para imprimir ou mandar como arquivo. O link do cliente continua sendo o jeito mais fácil de aprovar e pagar.</p>
-          <div className="acts">
-            {documentos(o).map((d) => (
-              <a key={d} className="btn" href={`${link}/pdf?doc=${d}`} target="_blank" rel="noopener">{NOME_DOC[d]}</a>
-            ))}
+      <div className="secoes">
+        <details open={avisou || (o.status !== 'aberto' && o.status !== 'ajuste')}>
+          <summary>Pagamento <span>· {o.status === 'recusado' ? 'recusado' : situacaoPag}</span></summary>
+          <div className="sec">
+            {o.status === 'pago' ? (
+              <p>Pago em {data(o.pago_em)}.</p>
+            ) : o.status !== 'recusado' ? (
+              <p>{e === 'sinal' ? `Aguardando sinal de ${dinheiro(valorSinal(o))}.` : e === 'restante' ? `Sinal recebido em ${data(o.sinal_pago_em)}. Falta ${dinheiro(devido(o))}.` : `A receber: ${dinheiro(devido(o))}.`}</p>
+            ) : null}
+            <div className="acts">
+              {principal !== 'sinal' && botaoSinal}
+              {principal !== 'pago' && botaoPago}
+              {o.status === 'pago' && <form action={mudarStatus.bind(null, o.id, 'aprovado' as Status)}><button>Desfazer pagamento</button></form>}
+              {o.status !== 'recusado' && o.status !== 'pago' && <form action={mudarStatus.bind(null, o.id, 'recusado' as Status)}><button className="link">Cliente recusou</button></form>}
+              {o.status === 'recusado' && <form action={mudarStatus.bind(null, o.id, 'aberto' as Status)}><button>Reabrir orçamento</button></form>}
+            </div>
           </div>
+        </details>
 
-          <h3 style={{ marginTop: 22 }}>Histórico</h3>
-          <ul className="tl">
-            {evs.filter((ev) => ev.tipo !== 'status').map((ev, i) => (
-              <li key={i}>{EVENTOS[ev.tipo] || ev.tipo}{ev.texto && ev.tipo === 'ajuste' && <q>{ev.texto}</q>}<small>{dataHora(ev.criado_em)}</small></li>
-            ))}
-          </ul>
+        {h && o.status !== 'recusado' && (
+          <details open={aprovado && !o.confirmado_em && !!o.tel}>
+            <summary>Serviço <span>· {agendaTexto(o.agenda)}</span></summary>
+            <div className="sec">
+              <p>{porExtenso(h.dia).replace(/^./, (c) => c.toUpperCase())}, às {h.hora}{o.endereco ? `, em ${o.endereco}` : ''}.</p>
+              {o.confirmado_em && <p className="note" style={{ marginTop: 0 }}>Confirmação enviada em {data(o.confirmado_em)}.</p>}
+              {!aprovado && <p className="note" style={{ marginTop: 0 }}>Depois que o cliente aprovar, aparece aqui o botão para confirmar a data com ele.</p>}
+              <div className="acts">
+                {aprovado && o.tel && <Confirmar id={o.id} href={linkWhats(o.tel, mensagemConfirmar(o, u.nome))} feito={!!o.confirmado_em} />}
+                <a className="btn" href={`/painel/agenda/${o.id}/ics`} download>Pôr na agenda do celular</a>
+              </div>
+            </div>
+          </details>
+        )}
 
-          <details style={{ marginTop: 18 }}>
-            <summary>Mais opções</summary>
-            <p className="note">Gerar um link novo desliga o antigo. Use se mandou para a pessoa errada.</p>
+        <details>
+          <summary>PDF e recibos</summary>
+          <div className="sec">
+            <p className="note" style={{ marginTop: 0 }}>Para imprimir ou mandar como arquivo. O link continua sendo o jeito mais fácil de aprovar e pagar.</p>
+            <div className="acts">
+              {documentos(o).map((d) => (
+                <a key={d} className="btn" href={`${link}/pdf?doc=${d}`} target="_blank" rel="noopener">{NOME_DOC[d]}</a>
+              ))}
+            </div>
+          </div>
+        </details>
+
+        <details>
+          <summary>Histórico {ultimo && <span>· {(EVENTOS[ultimo.tipo] || (ultimo.tipo === 'status' && STATUS_EV[ultimo.texto]) || ultimo.tipo).toLowerCase()}</span>}</summary>
+          <div className="sec">
+            <ul className="tl">
+              {evs.map((ev, i) => {
+                const r = EVENTOS[ev.tipo] || (ev.tipo === 'status' ? STATUS_EV[ev.texto] : '');
+                if (!r) return null;
+                return <li key={i}>{r}{ev.texto && ev.tipo === 'ajuste' && <q>{ev.texto}</q>}<small>{dataHora(ev.criado_em)}</small></li>;
+              })}
+            </ul>
+          </div>
+        </details>
+
+        <details>
+          <summary>Mais opções</summary>
+          <div className="sec">
+            <p className="note" style={{ marginTop: 0 }}>Gerar um link novo desliga o antigo. Use se mandou para a pessoa errada.</p>
             <div className="acts">
               <form action={novoLink.bind(null, o.id)}><button>Gerar link novo</button></form>
             </div>
-            <details style={{ marginTop: 8 }}>
+            <details style={{ marginTop: 12 }}>
               <summary>Apagar orçamento</summary>
               <p className="note">Isso apaga o orçamento e o histórico, e o link do cliente para de funcionar. Não dá para desfazer.</p>
               <form action={excluirOrcamento.bind(null, o.id)} className="acts"><button>Sim, apagar</button></form>
             </details>
-            <div>
-            </div>
-          </details>
-        </aside>
+          </div>
+        </details>
       </div>
-    </>
+    </div>
+  );
+}
+
+function Check() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg>
+  );
+}
+
+function Zap() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.4A9 9 0 1 1 21 12z" /></svg>
   );
 }

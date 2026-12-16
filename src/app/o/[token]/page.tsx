@@ -47,7 +47,7 @@ export default async function PaginaCliente({ params }: P) {
     }
   }
 
-  const { sub, total } = totais(o);
+  const { total } = totais(o);
   const e = etapa(o);
   const falta = devido(o);
   const venc = vencido(o);
@@ -56,96 +56,141 @@ export default async function PaginaCliente({ params }: P) {
   const cor = corValida(dono.cor);
   const falar = dono.whats ? linkWhats(dono.whats, `Olá! Tenho uma dúvida sobre o orçamento nº ${numero(o.numero)}.`) : '';
   const podeAprovar = (o.status === 'aberto' || o.status === 'ajuste') && !venc;
-  const rotuloPix = e === 'sinal' ? 'Sinal para confirmar' : e === 'restante' ? 'Restante a pagar' : 'Valor a pagar';
+  const rotuloPix = e === 'sinal' ? 'Sinal para confirmar a data' : e === 'restante' ? 'Restante a pagar' : 'Valor a pagar';
+  const recebedor = dono.pix_nome || dono.nome || 'o prestador';
+  const quem = dono.nome || 'O prestador';
+  const h = lerAgenda(o.agenda);
+  const aprovado = o.status === 'aprovado';
+  const marcarAgenda = (aprovado || o.status === 'pago') && (h?.dia ?? '') >= hojeEmBrasilia(new Date());
+  const docs = documentos(o).reverse();
+
+  const resumo = (
+    <section className="cartao" aria-label="Resumo do orçamento">
+      <small className="mut">{e === 'pago' ? 'Recibo' : 'Orçamento'} nº {numero(o.numero)}{o.cliente ? ` para ${o.cliente}` : ''} · {data(o.criado_em)}</small>
+      <b className="valor">{dinheiro(total)}</b>
+      {o.sinal > 0 && e === 'sinal' && <p className="linha">Sinal de <b>{dinheiro(valorSinal(o))}</b> para confirmar a data</p>}
+      {o.sinal > 0 && e === 'restante' && <p className="linha">Sinal pago · falta <b>{dinheiro(falta)}</b></p>}
+      {(h || o.endereco) && (
+        <div className="quando">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
+          <div>{h && <b>{agendaTexto(o.agenda).replace(/^./, (c) => c.toUpperCase())}</b>}{h && o.endereco && <br />}{o.endereco && <span className="mut">{o.endereco}</span>}</div>
+        </div>
+      )}
+    </section>
+  );
+
+  const detalhes = (
+    <>
+      <section className="cartao itens" aria-label="Itens do orçamento">
+        {o.itens.map((i, k) => (
+          <div className="it" key={k}>
+            <span>{i.d}{i.q !== 1 && <span className="mut"> × {i.q} de {dinheiro(i.v)}</span>}</span>
+            <span>{dinheiro(i.q * i.v)}</span>
+          </div>
+        ))}
+        {o.desconto > 0 && <div className="it mut"><span>Desconto</span><span>− {dinheiro(o.desconto)}</span></div>}
+        <div className="it total"><span>Total</span><span>{dinheiro(total)}</span></div>
+      </section>
+      {(o.obs || e !== 'pago') && (
+        <p className="obs">{o.obs}{o.obs && e !== 'pago' ? ' ' : ''}{e !== 'pago' && `Vale até ${data(validoAte(o))}.`}</p>
+      )}
+    </>
+  );
+
+  const pagar = pix ? (
+    <section className="cartao pagar" aria-labelledby="t-pagar">
+      <h2 id="t-pagar" className="mut">{rotuloPix}</h2>
+      <b className="valor">{dinheiro(falta)}</b>
+      <p className="quem">No app do banco, confira se quem recebe é <b>{recebedor}</b>.</p>
+      {o.avisou_pagamento_em ? (
+        <p className="ok" role="status">Você avisou que pagou. {quem} vai conferir e confirmar.</p>
+      ) : (
+        <>
+          <ol className="passos3 so-celular">
+            <li><span>Toque em <b>Copiar código Pix</b></span></li>
+            <li><span>No app do banco, escolha <b>Pix copia e cola</b></span></li>
+            <li><span>Volte aqui e toque em <b>Já paguei</b></span></li>
+          </ol>
+          <ol className="passos3 so-largo">
+            <li><span>Abra o app do banco no celular e escolha <b>Pix</b></span></li>
+            <li><span>Leia o QR Code abaixo</span></li>
+            <li><span>Depois de pagar, toque em <b>Já paguei</b></span></li>
+          </ol>
+        </>
+      )}
+      <div className="qr-largo so-largo" dangerouslySetInnerHTML={{ __html: qr }} role="img" aria-label="QR Code Pix" />
+      <div className="pilha">
+        <Copiar texto={pix} rotulo="Copiar código Pix" feito="Código copiado! Agora abra o app do banco" className={`grande ${o.avisou_pagamento_em ? '' : 'pri'}`} />
+        {!o.avisou_pagamento_em && <form action={avisarPagamento.bind(null, token)}><button className="grande">Já paguei</button></form>}
+      </div>
+      <details className="qr-alt so-celular">
+        <summary>Pagar por outro aparelho (QR Code)</summary>
+        <div className="qr-largo" dangerouslySetInnerHTML={{ __html: qr }} role="img" aria-label="QR Code Pix" />
+        <p className="codigo">{pix}</p>
+      </details>
+    </section>
+  ) : (
+    <section className="cartao pagar" aria-labelledby="t-pagar">
+      <h2 id="t-pagar" className="mut">{rotuloPix}</h2>
+      <b className="valor">{dinheiro(falta)}</b>
+      <p className="linha">Combine a forma de pagamento com {quem}{dono.whats ? ' pelo WhatsApp' : ''}.</p>
+    </section>
+  );
 
   return (
     <main className="cl" style={{ ['--c' as string]: cor, ['--ci' as string]: tintaSobre(cor) }}>
-      {ehDono && <p className="tag alerta" style={{ marginBottom: 14 }}>Você está vendo como o cliente vê. Sua visita não conta como “cliente abriu”.</p>}
-      <article className="folha">
-        <div className="fh">
-          <div className="mono" aria-hidden="true">{iniciais(dono.nome)}</div>
-          <div><b>{dono.nome}</b><span>{[dono.prof, dono.cidade].filter(Boolean).join(' · ')}</span></div>
-          <div className="n"><b>{e === 'pago' ? 'Recibo' : 'Orçamento'}</b><span>nº {numero(o.numero)} · {data(o.criado_em)}</span></div>
-        </div>
-        <div className="para">
-          <small>Para</small><b>{o.cliente || 'Cliente'}</b>
-          {(o.agenda || o.endereco) && <div style={{ marginTop: 4 }}>{[o.agenda && `Serviço marcado para ${agendaTexto(o.agenda)}`, o.endereco].filter(Boolean).join(' · ')}</div>}
-        </div>
-        <table>
-          <thead><tr><th>Serviço</th><th className="r">Qtd.</th><th className="r">Valor</th><th className="r">Subtotal</th></tr></thead>
-          <tbody>{o.itens.map((i, k) => <tr key={k}><td>{i.d}</td><td className="r">{i.q}</td><td className="r">{dinheiro(i.v)}</td><td className="r">{dinheiro(i.q * i.v)}</td></tr>)}</tbody>
-        </table>
-        <div className="ft">
-          {o.desconto > 0 && <span>Subtotal {dinheiro(sub)} · desconto {dinheiro(o.desconto)}</span>}
-          <span>Total</span><b>{dinheiro(total)}</b>
-          {o.sinal > 0 && e !== 'pago' && <span>Sinal de {o.sinal}% para confirmar: {dinheiro(valorSinal(o))}{o.sinal < 100 ? ` · restante ao terminar: ${dinheiro(total - valorSinal(o))}` : ''}</span>}
-        </div>
-        {o.obs && <p className="obs">{o.obs}</p>}
-        {e !== 'pago' && <p className="obs" style={{ color: '#55554f' }}>Válido até {data(validoAte(o))}.</p>}
-      </article>
+      <header className="cl-top">
+        <div className="mono" aria-hidden="true">{iniciais(dono.nome)}</div>
+        <div><b>{dono.nome || 'Orçamento'}</b><span>{[dono.prof, dono.cidade].filter(Boolean).join(' · ')}</span></div>
+      </header>
+      <div className="cl-corpo">
+        {ehDono && <p className="tag alerta">Você está vendo como o cliente vê. Sua visita não conta como “cliente abriu”.</p>}
 
-      {e === 'pago' ? (
-        <section className="passo feito"><h2>Pago. Obrigado!</h2><p style={{ marginTop: 6 }}>{dono.nome} confirmou o pagamento de {dinheiro(total)} em {data(o.pago_em)}. Esta página vale como recibo.</p></section>
-      ) : (
-        <>
-          <section className={`passo ${podeAprovar ? '' : o.status === 'aprovado' ? 'feito' : ''}`}>
-            <h2>1. Aprovar o orçamento</h2>
-            {o.status === 'aprovado' ? (
-              <p style={{ marginTop: 6 }}>Você aprovou em {data(o.aprovado_em)}. {dono.nome} já foi avisado.</p>
-            ) : o.status === 'recusado' ? (
-              <p style={{ marginTop: 6 }}>Este orçamento foi encerrado. Fale com {dono.nome} se quiser retomar.</p>
-            ) : venc ? (
-              <p style={{ marginTop: 6 }}>Este orçamento venceu em {data(validoAte(o))}. Peça um novo a {dono.nome}.</p>
-            ) : (
-              <>
-                {o.status === 'ajuste' && <p style={{ marginTop: 6 }}>Seu pedido de ajuste foi enviado. Se preferir, pode aprovar assim mesmo.</p>}
-                <form action={aprovar.bind(null, token)} className="acts"><button className="pri grande">Aprovar orçamento de {dinheiro(total)}</button></form>
-              </>
-            )}
-            {o.status !== 'recusado' && <div style={{ marginTop: 10 }}><Ajuste token={token} nome={dono.nome || 'O prestador'} /></div>}
-          </section>
+        {e === 'pago' ? (
+          <p className="chip bom" role="status"><Check />Pago em {data(o.pago_em)}. Obrigado!</p>
+        ) : aprovado ? (
+          <p className="chip bom" role="status"><Check />Você aprovou em {data(o.aprovado_em)}. {quem} já foi avisado.</p>
+        ) : o.status === 'ajuste' ? (
+          <p className="chip" role="status">Seu pedido de mudança foi enviado. Se preferir, pode aprovar assim mesmo.</p>
+        ) : null}
 
-          {!pix && o.status !== 'recusado' && (
-            <section className="passo">
-              <h2>2. Pagamento</h2>
-              <p style={{ marginTop: 6 }}>{dinheiro(falta)}{e === 'sinal' ? ' de sinal' : ''}. Combine a forma de pagamento com {dono.nome || 'o prestador'}{dono.whats ? ' pelo WhatsApp' : ''}.</p>
-            </section>
-          )}
-          {pix && o.status !== 'recusado' && (
-            <section className="passo">
-              <h2>2. Pagar com Pix</h2>
-              <div className="pix">
-                <div className="qr" dangerouslySetInnerHTML={{ __html: qr }} role="img" aria-label="QR Code Pix" />
-                <div>
-                  <span className="note" style={{ margin: 0, display: 'block' }}>{rotuloPix}</span>
-                  <b>{dinheiro(falta)}</b>
-                  <p className="note">Abra o app do banco, escolha Pix e leia o QR Code ou use o Pix copia e cola.</p>
-                  <div className="acts"><Copiar texto={pix} rotulo="Copiar Pix copia e cola" className="pri" /></div>
-                </div>
-              </div>
-              <p className="codigo">{pix}</p>
-              <div className="acts">
-                {o.avisou_pagamento_em ? (
-                  <p className="ok" style={{ margin: 0 }}>Você avisou que pagou. {dono.nome} vai confirmar.</p>
-                ) : (
-                  <form action={avisarPagamento.bind(null, token)}><button>Já paguei</button></form>
-                )}
-              </div>
-            </section>
-          )}
-        </>
-      )}
-
-      <div className="acts" style={{ justifyContent: 'center' }}>
-        {(o.status === 'aprovado' || o.status === 'pago') && (lerAgenda(o.agenda)?.dia ?? '') >= hojeEmBrasilia(new Date()) && (
-          <a className="btn" href={`/o/${token}/ics`} download>Pôr o serviço na minha agenda</a>
+        {aprovado ? (
+          <>
+            {pagar}
+            {resumo}
+            {detalhes}
+          </>
+        ) : (
+          <>
+            {resumo}
+            {detalhes}
+            {e === 'pago' && <p className="linha">{quem} confirmou o pagamento de {dinheiro(total)}. Esta página vale como recibo.</p>}
+            {o.status === 'recusado' && <p className="aviso">Este orçamento foi encerrado. Fale com {quem} se quiser retomar.</p>}
+            {venc && o.status !== 'recusado' && <p className="aviso">Este orçamento venceu em {data(validoAte(o))}. Peça um novo a {quem}.</p>}
+          </>
         )}
-        {documentos(o).reverse().map((d) => (
-          <a key={d} className="btn" href={`/o/${token}/pdf?doc=${d}`} target="_blank" rel="noopener">{e === 'pago' && d === 'recibo' ? 'Baixar recibo em PDF' : d === 'orcamento' ? 'Baixar orçamento em PDF' : 'Baixar recibo do sinal em PDF'}</a>
-        ))}
+
+        <div className="links">
+          {o.status !== 'recusado' && e !== 'pago' && <Ajuste token={token} nome={quem} />}
+          {docs.map((d) => (
+            <a key={d} href={`/o/${token}/pdf?doc=${d}`} target="_blank" rel="noopener">{e === 'pago' && d === 'recibo' ? 'Baixar recibo em PDF' : d === 'orcamento' ? 'Baixar PDF' : 'Recibo do sinal em PDF'}</a>
+          ))}
+          {marcarAgenda && <a href={`/o/${token}/ics`} download>Pôr na minha agenda</a>}
+        </div>
+        {falar && <a className="falar" href={falar}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.4A9 9 0 1 1 21 12z" /></svg>Dúvida? Falar com {quem}</a>}
+        <p className="rodape">Orçamento feito com Fechou</p>
       </div>
-      {falar && <div className="acts" style={{ justifyContent: 'center' }}><a className="btn wa" href={falar}>Falar com {dono.nome} no WhatsApp</a></div>}
-      <p className="rodape">Orçamento feito com Fechou</p>
+
+      {podeAprovar && (
+        <div className="cl-barra">
+          <form action={aprovar.bind(null, token)}><button className="pri grande">Aprovar orçamento de {dinheiro(total)}</button></form>
+          <small>{pix ? `Depois você paga ${o.sinal > 0 ? 'o sinal ' : ''}com Pix, aqui mesmo` : `${quem} recebe o aviso na hora`}</small>
+        </div>
+      )}
     </main>
   );
+}
+
+function Check() {
+  return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg>;
 }

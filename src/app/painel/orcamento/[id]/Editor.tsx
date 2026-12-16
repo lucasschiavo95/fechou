@@ -78,7 +78,7 @@ export default function Editor({ id, inicial, catalogo }: { id: string | null; i
         const r = await salvarOrcamento(id, atual);
         setMudou(false);
         if (!id) router.replace(`/painel/orcamento/${r.id}?criado=1`);
-        else { setMsg('Salvo.'); router.refresh(); }
+        else router.replace(`/painel/orcamento/${id}?salvo=1`);
       } catch {
         setMsg('Não consegui salvar. Confira sua conexão e tente de novo.');
       }
