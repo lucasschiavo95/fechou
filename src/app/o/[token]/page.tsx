@@ -9,6 +9,7 @@ import { buscarPorToken, registrar } from '@/lib/dados';
 import { agendaTexto, corValida, data, dinheiro, iniciais, tintaSobre } from '@/lib/format';
 import { devido, etapa, linkWhats, numero, totais, valorSinal, validoAte, vencido } from '@/lib/orc';
 import { documentos, pixDoOrcamento } from '@/lib/cobranca';
+import { hojeEmBrasilia, lerAgenda } from '@/lib/agenda';
 import Copiar from '@/components/Copiar';
 import { aprovar, avisarPagamento } from './acoes';
 import Ajuste from './Ajuste';
@@ -136,6 +137,9 @@ export default async function PaginaCliente({ params }: P) {
       )}
 
       <div className="acts" style={{ justifyContent: 'center' }}>
+        {(o.status === 'aprovado' || o.status === 'pago') && (lerAgenda(o.agenda)?.dia ?? '') >= hojeEmBrasilia(new Date()) && (
+          <a className="btn" href={`/o/${token}/ics`} download>Pôr o serviço na minha agenda</a>
+        )}
         {documentos(o).reverse().map((d) => (
           <a key={d} className="btn" href={`/o/${token}/pdf?doc=${d}`} target="_blank" rel="noopener">{e === 'pago' && d === 'recibo' ? 'Baixar recibo em PDF' : d === 'orcamento' ? 'Baixar orçamento em PDF' : 'Baixar recibo do sinal em PDF'}</a>
         ))}

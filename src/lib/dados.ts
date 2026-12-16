@@ -5,7 +5,7 @@ import { one, q } from './db';
 import { limparItens, type Orcamento, type Perfil } from './orc';
 
 const COLS =
-  'id, numero, token, cliente, tel, itens, desconto, sinal, validade, agenda, endereco, obs, status, criado_em, visto_em, aprovado_em, sinal_pago_em, pago_em, avisou_pagamento_em';
+  'id, numero, token, cliente, tel, itens, desconto, sinal, validade, agenda, endereco, obs, status, criado_em, visto_em, aprovado_em, sinal_pago_em, pago_em, avisou_pagamento_em, confirmado_em';
 
 function normalizar(r: Record<string, unknown>): Orcamento {
   const itens = typeof r.itens === 'string' ? JSON.parse(r.itens) : r.itens;
@@ -30,6 +30,29 @@ export async function buscarPorToken(token: string) {
     [r.usuario_id],
   );
   return dono ? { orc: normalizar(r), dono } : null;
+}
+
+// Serviços com data a partir de `desde` (texto "AAAA-MM-DD") e aprovados ainda sem data.
+export async function orcamentosDaAgenda(usuarioId: string, desde: string) {
+  const rows = await q(
+    `select ${COLS} from orcamentos
+      where usuario_id = $1 and status <> 'recusado'
+        and ((agenda <> '' and agenda >= $2) or (agenda = '' and status = 'aprovado'))
+      order by agenda, numero limit 500`,
+    [usuarioId, desde],
+  );
+  return rows.map(normalizar);
+}
+
+// Outros serviços marcados no mesmo dia, para o editor avisar de choque de horário.
+export async function marcadosNoDia(usuarioId: string, dia: string, exceto: string | null) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return [];
+  return q<{ id: string; agenda: string; cliente: string; numero: number }>(
+    `select id, agenda, cliente, numero from orcamentos
+      where usuario_id = $1 and status <> 'recusado' and agenda like $2 and id <> $3
+      order by agenda limit 20`,
+    [usuarioId, dia + 'T%', exceto || ''],
+  );
 }
 
 export type Evento = { tipo: string; texto: string; criado_em: Date };

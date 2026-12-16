@@ -10,7 +10,7 @@ export default async function PainelLayout({ children }: { children: React.React
       <header className="top band">
         <div className="wrap">
           <Link href="/painel" className="marca">Fechou</Link>
-          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap' }}>
+          <div className="menu">
             <Abas />
             <form action={sair}><button>Sair</button></form>
           </div>

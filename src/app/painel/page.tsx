@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { exigirUsuario } from '@/lib/auth';
 import { listarOrcamentos, origem } from '@/lib/dados';
-import { dataHora, data, dinheiro } from '@/lib/format';
+import { agendaTexto, dataHora, data, dinheiro } from '@/lib/format';
 import { devido, numero, STATUS, totais, valorSinal, vencido, type Orcamento } from '@/lib/orc';
 import { anoMes, MESES, pagamentosDe } from '@/lib/faturamento';
 import { conferirChave } from '@/lib/pix';
@@ -60,7 +60,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
             <div className="row" key={o.id}>
               <div>
                 <b>{o.cliente || 'Cliente sem nome'}</b>
-                <small>nº {numero(o.numero)} · {data(o.criado_em)}</small>
+                <small>nº {numero(o.numero)} · {data(o.criado_em)}{o.agenda && o.status !== 'recusado' && o.status !== 'pago' ? ` · serviço ${agendaTexto(o.agenda)}` : ''}</small>
                 <span className={`tag ${s.c}`}>{s.t}</span>
               </div>
               <span className="amt">{dinheiro(totais(o).total)}</span>

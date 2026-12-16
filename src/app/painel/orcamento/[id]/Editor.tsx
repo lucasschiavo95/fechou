@@ -1,12 +1,13 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { dinheiro } from '@/lib/format';
 import { ler, num2 } from '@/lib/numeros';
 import { totais, valorSinal } from '@/lib/orc';
 import { salvarOrcamento, type DadosOrcamento } from '../../acoes';
 import { guardarItens } from '../../servicos/acoes';
+import { servicosDoDia } from '../../agenda/acoes';
 
 export type ItemCatalogo = { nome: string; preco: number };
 
@@ -25,6 +26,14 @@ export default function Editor({ id, inicial, catalogo }: { id: string | null; i
   const [busca, setBusca] = useState('');
   const [aviso, setAviso] = useState('');
   const [guardado, setGuardado] = useState('');
+  const [mesmoDia, setMesmoDia] = useState<{ hora: string; cliente: string; numero: number }[]>([]);
+  const diaMarcado = /^\d{4}-\d{2}-\d{2}T/.test(d.agenda) ? d.agenda.slice(0, 10) : '';
+  useEffect(() => {
+    if (!diaMarcado) { setMesmoDia([]); return; }
+    let vale = true;
+    servicosDoDia(diaMarcado, id).then((r) => { if (vale) setMesmoDia(r); }, () => {});
+    return () => { vale = false; };
+  }, [diaMarcado, id]);
   const [guardando, guardar] = useTransition();
 
   const itens = linhas.map((l) => ({ d: l.d, q: ler(l.q), v: ler(l.v) }));
@@ -123,7 +132,8 @@ export default function Editor({ id, inicial, catalogo }: { id: string | null; i
           <select id="sinal" value={d.sinal} onChange={(e) => set('sinal', Number(e.target.value))}>
             <option value={0}>Sem sinal</option><option value={20}>20% adiantado</option><option value={30}>30% adiantado</option><option value={40}>40% adiantado</option><option value={50}>50% adiantado</option><option value={100}>Tudo adiantado</option>
           </select></div>
-        <div><label htmlFor="agenda">Data do serviço</label><input id="agenda" type="datetime-local" value={d.agenda} onChange={(e) => set('agenda', e.target.value)} /></div>
+        <div><label htmlFor="agenda">Data do serviço</label><input id="agenda" type="datetime-local" value={d.agenda} onChange={(e) => set('agenda', e.target.value)} aria-describedby={mesmoDia.length ? 'choque' : undefined} />
+          {mesmoDia.length > 0 && <p className="choque" id="choque" role="status">Nesse dia você já tem: {mesmoDia.map((s) => `${s.hora} ${s.cliente} (nº ${String(s.numero).padStart(4, '0')})`).join('; ')}.</p>}</div>
         <div><label htmlFor="validade">Validade (dias)</label><input id="validade" inputMode="numeric" value={d.validade} onChange={(e) => set('validade', parseInt(e.target.value.replace(/\D/g, '')) || 0)} /></div>
       </div>
       <label htmlFor="endereco">Endereço do serviço</label>

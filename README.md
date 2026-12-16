@@ -41,6 +41,13 @@ O profissional monta o orçamento e manda um link pelo WhatsApp. O cliente abre 
   - botão do WhatsApp com a mensagem pronta (enviar, lembrar, cobrar o sinal ou cobrar);
   - histórico de cada orçamento;
   - quanto entrou no mês, com link para o faturamento.
+- **Agenda** (aba Agenda), com os serviços que têm data marcada no orçamento:
+  - os próximos 7 dias numa tira e os serviços agrupados por dia, com hora, endereço (com link para o mapa), itens e situação do pagamento;
+  - botão "Confirmar no WhatsApp" com a mensagem pronta; o app anota que a confirmação foi mandada e, se a data mudar, ela volta a ficar pendente;
+  - "Pôr na agenda do celular": baixa um arquivo .ics, com lembrete 1 hora antes, que abre no Google Agenda e no calendário do iPhone;
+  - aprovados ainda sem data e serviços dos últimos 60 dias que já passaram sem pagamento, com botão de cobrar;
+  - no editor, um aviso quando já existe outro serviço no mesmo dia;
+  - depois de aprovar, o cliente também pode pôr o serviço na agenda dele.
 - **Faturamento por mês** (`/painel/faturamento`):
   - quanto entrou em cada mês, contando o sinal na data em que foi marcado como recebido e o resto na data em que foi marcado como pago (horário de Brasília);
   - comparação com o mês anterior, total do ano e quanto falta receber;
@@ -132,23 +139,22 @@ O arquivo `.env.example` mostra as variáveis. Para testar localmente com um ban
 - O limite de tentativas por aparelho usa o IP que a hospedagem informa. Na Vercel, esse IP é confiável. Em outra hospedagem, confira se o cabeçalho `x-forwarded-for` não pode ser falsificado.
 - Ainda não dá para trocar a senha pelo painel, só por "Esqueci minha senha".
 - Ainda não dá para escolher quais avisos receber: é tudo ou nada, por e-mail e por aparelho.
-- Ainda falta trazer do protótipo:
-  - agenda;
-  - envio de logo.
+- Na agenda, todo serviço vale 2 horas no arquivo do calendário, e não há lembrete automático para o profissional na véspera (precisaria de uma tarefa agendada no servidor).
+- Ainda falta trazer do protótipo o envio de logo.
 
 ## Como o código está organizado
 
 - `src/app/entrar`: login e criação de conta.
 - `src/app/recuperar`: "Esqueci minha senha" e a página que cria a senha nova.
 - `public/sw.js`: o service worker que mostra as notificações. `src/app/manifest.ts` permite instalar o app na tela de início.
-- `src/app/painel`: área do profissional (lista, editor de orçamento, catálogo de serviços, faturamento, perfil) e as ações no servidor.
+- `src/app/painel`: área do profissional (lista, editor de orçamento, catálogo de serviços, agenda, faturamento, perfil) e as ações no servidor.
 - `src/app/o/[token]`: a página pública que o cliente abre.
 - `src/lib`:
   - banco (`db.ts`, `schema.ts`, `dados.ts`);
   - sessão (`auth.ts`), limite de tentativas (`limite.ts`), e-mail (`email.ts`) e avisos (`avisos.ts`);
   - Pix (`pix.ts`, com testes);
   - regras do orçamento (`orc.ts`), cobrança e documentos (`cobranca.ts`), catálogo (`servicos.ts`, `exemplos.ts`);
-  - faturamento (`faturamento.ts`, com testes);
+  - faturamento (`faturamento.ts`, com testes) e agenda (`agenda.ts`, com testes);
   - PDF (`pdf.ts`, com pdfkit) e valor por extenso (`extenso.ts`, com testes);
   - formatação (`format.ts`).
 

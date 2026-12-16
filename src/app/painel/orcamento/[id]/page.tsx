@@ -3,13 +3,15 @@ import { notFound } from 'next/navigation';
 import { exigirUsuario } from '@/lib/auth';
 import { buscarOrcamento, eventos, origem } from '@/lib/dados';
 import { data, dataHora, dinheiro } from '@/lib/format';
-import { devido, etapa, numero, STATUS, valorSinal, type Status } from '@/lib/orc';
+import { devido, etapa, linkWhats, numero, STATUS, valorSinal, type Status } from '@/lib/orc';
 import Copiar from '@/components/Copiar';
 import { documentos, NOME_DOC } from '@/lib/cobranca';
 import { excluirOrcamento, marcarSinal, mudarStatus, novoLink } from '../../acoes';
 import { mensagemEnvio } from '../../mensagens';
 import { listarServicos } from '@/lib/servicos';
 import Editor from './Editor';
+import Confirmar from '../../agenda/Confirmar';
+import { lerAgenda, mensagemConfirmar, porExtenso } from '@/lib/agenda';
 
 export const metadata = { title: 'Orçamento · Fechou' };
 
@@ -24,6 +26,7 @@ const EVENTOS: Record<string, string> = {
   sinal_recebido: 'Você marcou o sinal como recebido',
   sinal_desfeito: 'Você desmarcou o sinal',
   novo_link: 'Você gerou um link novo (o antigo parou de funcionar)',
+  confirmou: 'Você abriu a confirmação do serviço no WhatsApp',
 };
 
 export default async function PaginaOrcamento({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ criado?: string }> }) {
@@ -80,6 +83,24 @@ export default async function PaginaOrcamento({ params, searchParams }: { params
             {o.status !== 'recusado' && o.status !== 'pago' && <form action={mudarStatus.bind(null, o.id, 'recusado' as Status)}><button className="link">Cliente recusou</button></form>}
             {o.status === 'recusado' && <form action={mudarStatus.bind(null, o.id, 'aberto' as Status)}><button className="link">Reabrir</button></form>}
           </div>
+
+          {(() => {
+            const h = lerAgenda(o.agenda);
+            if (!h || o.status === 'recusado') return null;
+            const aprovado = o.status === 'aprovado' || o.status === 'pago';
+            return (
+              <>
+                <h3 style={{ marginTop: 22 }}>Serviço</h3>
+                <p style={{ marginTop: 0 }}>{porExtenso(h.dia).replace(/^./, (c) => c.toUpperCase())}, às {h.hora}{o.endereco ? `, em ${o.endereco}` : ''}.</p>
+                {o.confirmado_em && <p className="note" style={{ marginTop: 0 }}>Confirmação enviada em {data(o.confirmado_em)}.</p>}
+                {!aprovado && <p className="note" style={{ marginTop: 0 }}>Depois que o cliente aprovar, aparece aqui o botão para confirmar a data com ele.</p>}
+                <div className="acts">
+                  {aprovado && o.tel && <Confirmar id={o.id} href={linkWhats(o.tel, mensagemConfirmar(o, u.nome))} feito={!!o.confirmado_em} />}
+                  <a className="btn" href={`/painel/agenda/${o.id}/ics`} download>Pôr na agenda do celular</a>
+                </div>
+              </>
+            );
+          })()}
 
           <h3 style={{ marginTop: 22 }}>PDF</h3>
           <p className="note" style={{ marginTop: 0 }}>Para imprimir ou mandar como arquivo. O link do cliente continua sendo o jeito mais fácil de aprovar e pagar.</p>

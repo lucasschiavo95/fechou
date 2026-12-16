@@ -2,10 +2,11 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-// Nome completo no computador e nome curto no celular, para as quatro abas caberem.
+// Nome completo no computador e nome curto no celular, para as abas caberem.
 const ABAS = [
   ['/painel/orcamento/novo', 'Novo orçamento', 'Novo'],
   ['/painel', 'Meus orçamentos', 'Orçamentos'],
+  ['/painel/agenda', 'Agenda', 'Agenda'],
   ['/painel/servicos', 'Serviços', 'Serviços'],
   ['/painel/perfil', 'Meus dados', 'Dados'],
 ] as const;

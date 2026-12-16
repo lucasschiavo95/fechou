@@ -41,6 +41,7 @@ export async function salvarOrcamento(id: string | null, d: DadosOrcamento): Pro
   if (id) {
     const r = await q(
       `update orcamentos o set cliente=$3, tel=$4, itens=$5::jsonb, desconto=$6, sinal=$7, validade=$8, agenda=$9, endereco=$10, obs=$11, atualizado_em=now(),
+         confirmado_em = case when o.agenda = $9 then o.confirmado_em else null end,
          status = case when o.status in ('aprovado','ajuste') then 'aberto' else o.status end,
          aprovado_em = case when o.status = 'aprovado' then null else o.aprovado_em end
        where id=$1 and usuario_id=$2

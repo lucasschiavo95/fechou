@@ -32,6 +32,7 @@ export type Orcamento = {
   sinal_pago_em: Date | null;
   pago_em: Date | null;
   avisou_pagamento_em: Date | null;
+  confirmado_em: Date | null;
 };
 
 export type Perfil = {
