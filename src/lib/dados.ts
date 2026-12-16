@@ -51,3 +51,27 @@ export async function origem() {
   const proto = h.get('x-forwarded-proto') || (host.startsWith('localhost') ? 'http' : 'https');
   return `${proto}://${host}`;
 }
+
+// Orçamentos que tiveram qualquer movimento no ano (criado, aprovado, sinal ou pagamento), no horário de Brasília.
+export async function orcamentosDoAno(usuarioId: string, ano: number) {
+  const ini = `${ano}-01-01T00:00:00-03:00`;
+  const fim = `${ano + 1}-01-01T00:00:00-03:00`;
+  const rows = await q(
+    `select ${COLS} from orcamentos where usuario_id = $1 and (
+       (criado_em >= $2 and criado_em < $3) or (aprovado_em >= $2 and aprovado_em < $3) or
+       (sinal_pago_em >= $2 and sinal_pago_em < $3) or (pago_em >= $2 and pago_em < $3))`,
+    [usuarioId, ini, fim],
+  );
+  return rows.map(normalizar);
+}
+
+// Anos com algum orçamento, do mais novo ao mais antigo.
+export async function anosComMovimento(usuarioId: string) {
+  const r = await q<{ ano: number }>(
+    `select distinct extract(year from (d at time zone 'America/Sao_Paulo'))::int as ano
+       from orcamentos, unnest(array[criado_em, pago_em, sinal_pago_em]) as d
+      where usuario_id = $1 and d is not null order by ano desc`,
+    [usuarioId],
+  );
+  return r.map((x) => Number(x.ano));
+}

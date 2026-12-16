@@ -12,7 +12,7 @@ const ABAS = [
 
 export default function Abas() {
   const p = usePathname();
-  const ativa = (h: string) => (h === '/painel' ? p === '/painel' || (p.startsWith('/painel/orcamento/') && !p.endsWith('/novo')) : p.startsWith(h));
+  const ativa = (h: string) => (h === '/painel' ? p === '/painel' || p.startsWith('/painel/faturamento') || (p.startsWith('/painel/orcamento/') && !p.endsWith('/novo')) : p.startsWith(h));
   return (
     <nav aria-label="Seções">
       {ABAS.map(([h, t, curto]) => (

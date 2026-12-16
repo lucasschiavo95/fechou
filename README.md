@@ -39,7 +39,15 @@ O profissional monta o orçamento e manda um link pelo WhatsApp. O cliente abre 
   - lista dos orçamentos com a situação de cada um;
   - totais a receber;
   - botão do WhatsApp com a mensagem pronta (enviar, lembrar, cobrar o sinal ou cobrar);
-  - histórico de cada orçamento.
+  - histórico de cada orçamento;
+  - quanto entrou no mês, com link para o faturamento.
+- **Faturamento por mês** (`/painel/faturamento`):
+  - quanto entrou em cada mês, contando o sinal na data em que foi marcado como recebido e o resto na data em que foi marcado como pago (horário de Brasília);
+  - comparação com o mês anterior, total do ano e quanto falta receber;
+  - gráfico de colunas, em que passar o mouse ou o teclado mostra o valor;
+  - tabela mês a mês, com orçamentos feitos e aprovados;
+  - anos anteriores, quando houver;
+  - planilha CSV do ano com cada pagamento, que abre no Excel e no Google Planilhas.
 - Quem visualiza o link:
   - a prévia do WhatsApp e o próprio dono não contam como "cliente abriu";
   - se o orçamento for editado depois de aprovado, o cliente precisa aprovar de novo.
@@ -126,7 +134,6 @@ O arquivo `.env.example` mostra as variáveis. Para testar localmente com um ban
 - Ainda não dá para escolher quais avisos receber: é tudo ou nada, por e-mail e por aparelho.
 - Ainda falta trazer do protótipo:
   - agenda;
-  - faturamento por mês;
   - envio de logo.
 
 ## Como o código está organizado
@@ -134,13 +141,14 @@ O arquivo `.env.example` mostra as variáveis. Para testar localmente com um ban
 - `src/app/entrar`: login e criação de conta.
 - `src/app/recuperar`: "Esqueci minha senha" e a página que cria a senha nova.
 - `public/sw.js`: o service worker que mostra as notificações. `src/app/manifest.ts` permite instalar o app na tela de início.
-- `src/app/painel`: área do profissional (lista, editor de orçamento, catálogo de serviços, perfil) e as ações no servidor.
+- `src/app/painel`: área do profissional (lista, editor de orçamento, catálogo de serviços, faturamento, perfil) e as ações no servidor.
 - `src/app/o/[token]`: a página pública que o cliente abre.
 - `src/lib`:
   - banco (`db.ts`, `schema.ts`, `dados.ts`);
   - sessão (`auth.ts`), limite de tentativas (`limite.ts`), e-mail (`email.ts`) e avisos (`avisos.ts`);
   - Pix (`pix.ts`, com testes);
   - regras do orçamento (`orc.ts`), cobrança e documentos (`cobranca.ts`), catálogo (`servicos.ts`, `exemplos.ts`);
+  - faturamento (`faturamento.ts`, com testes);
   - PDF (`pdf.ts`, com pdfkit) e valor por extenso (`extenso.ts`, com testes);
   - formatação (`format.ts`).
 
