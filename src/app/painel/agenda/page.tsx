@@ -6,6 +6,8 @@ import { data, dinheiro } from '@/lib/format';
 import { devido, etapa, linkWhats, numero, totais, valorSinal, type Orcamento, type Perfil } from '@/lib/orc';
 import { mensagemEnvio } from '../mensagens';
 import Confirmar from './Confirmar';
+import Icone from '@/components/Icone';
+import { situacao } from '@/lib/pendencias';
 
 export const metadata = { title: 'Agenda · Fechou' };
 
@@ -24,6 +26,7 @@ function Servico({ o, u, base, passado }: { o: Orcamento; u: Perfil; base: strin
   const h = lerAgenda(o.agenda)!;
   const itens = o.itens.filter((i) => i.d).map((i) => i.d).join(', ');
   const aprovado = o.status === 'aprovado' || o.status === 'pago';
+  const st = situacao(o);
   const cobrar = passado && o.status === 'aprovado' ? mensagemEnvio(o, u, `${base}/o/${o.token}`) : null;
   return (
     <div className="ag">
@@ -33,7 +36,7 @@ function Servico({ o, u, base, passado }: { o: Orcamento; u: Perfil; base: strin
         {o.endereco && <small><a href={mapa(o.endereco, u.cidade)} target="_blank" rel="noopener">{o.endereco}</a></small>}
         {itens && <small>{itens}</small>}
         <small>nº {numero(o.numero)} · {dinheiro(totais(o).total)} · {pagamento(o)}</small>
-        {!aprovado && <span className="tag">Orçamento ainda não aprovado</span>}
+        <span className={`st ${st.tom}`}><Icone nome={st.icone} tam={15} traco={2.4} />{st.t}</span>
         {aprovado && !passado && o.confirmado_em && <span className="tag bom">Confirmação enviada em {data(o.confirmado_em)}</span>}
       </div>
       <div className="ac">
@@ -64,7 +67,7 @@ export default async function Agenda() {
   return (
     <>
       <h1>Agenda</h1>
-      <p className="sub">Os serviços com data marcada. Para marcar, abra o orçamento e preencha a data do serviço.</p>
+      <p className="sub">Os serviços com data marcada. A data entra pelo orçamento, em Mais detalhes.</p>
 
       <ol className="week" aria-label="Próximos 7 dias">
         {a.semana.map((d, i) => {

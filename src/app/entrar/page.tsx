@@ -4,7 +4,8 @@ import Formularios from './Formularios';
 
 export const metadata = { title: 'Entrar · Fechou' };
 
-export default async function Entrar() {
+export default async function Entrar({ searchParams }: { searchParams: Promise<{ entrar?: string }> }) {
+  const { entrar } = await searchParams;
   if (await usuarioAtual()) redirect('/painel');
   return (
     <>
@@ -16,7 +17,7 @@ export default async function Entrar() {
         </div>
       </header>
       <main className="band">
-        <Formularios />
+        <Formularios inicio={entrar ? 'entrar' : 'criar'} />
       </main>
     </>
   );

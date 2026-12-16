@@ -153,6 +153,6 @@ export async function sair() {
     jar.delete('fechou_push');
   }
   await fecharSessao();
-  redirect('/entrar');
+  redirect('/entrar?entrar=1');
 }
 

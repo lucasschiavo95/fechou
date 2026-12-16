@@ -56,6 +56,6 @@ export async function usuarioAtual(): Promise<Perfil | null> {
 
 export async function exigirUsuario() {
   const u = await usuarioAtual();
-  if (!u) redirect('/entrar');
+  if (!u) redirect('/entrar?entrar=1');
   return u;
 }

@@ -58,7 +58,7 @@ export default async function PaginaOrcamento({ params, searchParams }: { params
   const atualizado = o.status === 'aberto' && !!o.visto_em && (evs[0]?.tipo || '').startsWith('editado');
   const m = mensagemEnvio(o, u, link, atualizado);
   const e = etapa(o);
-  const { total } = totais(o);
+  const { sub, total } = totais(o);
   const temSinal = Number(o.sinal) > 0;
   const nome = primeiroNome(o.cliente);
   const quem = nome || 'O cliente';
@@ -128,6 +128,12 @@ export default async function PaginaOrcamento({ params, searchParams }: { params
       texto={`Sinal de ${dinheiro(valorSinal(o))} marcado como recebido`}
     />
   ));
+  const lado = (
+    <div className="lado">
+      <Copiar texto={link} rotulo="Copiar link" feito="Link copiado!" />
+      <a className="btn" href={link} target="_blank" rel="noopener">Ver como o cliente</a>
+    </div>
+  );
   const botaoPago = o.status !== 'pago' && o.status !== 'recusado' && (
     <BotaoAcao
       className={principal === 'pago' ? 'pri grande' : ''}
@@ -179,13 +185,11 @@ export default async function PaginaOrcamento({ params, searchParams }: { params
           </div>
           <div className="env-bts">
             <a className={`btn wa grande${principal === 'whats' ? '' : ' leve'}`} href={m.href}><Zap /> {m.rotulo} no WhatsApp</a>
-            <div className="lado">
-              <Copiar texto={link} rotulo="Copiar link" feito="Link copiado!" />
-              <a className="btn" href={link} target="_blank" rel="noopener">Ver como o cliente</a>
-            </div>
+            {lado}
           </div>
         </>
       )}
+      {o.status === 'recusado' && <div className="env-bts">{lado}</div>}
 
       <div className="secoes">
         <details open={avisou || (o.status !== 'aberto' && o.status !== 'ajuste')}>
@@ -203,6 +207,21 @@ export default async function PaginaOrcamento({ params, searchParams }: { params
               {o.status !== 'recusado' && o.status !== 'pago' && <form action={mudarStatus.bind(null, o.id, 'recusado' as Status)}><button className="link">Cliente recusou</button></form>}
               {o.status === 'recusado' && <form action={mudarStatus.bind(null, o.id, 'aberto' as Status)}><button>Reabrir orçamento</button></form>}
             </div>
+          </div>
+        </details>
+
+        <details>
+          <summary>Itens <span>· {o.itens.length} {o.itens.length === 1 ? 'item' : 'itens'}, {dinheiro(total)}</span></summary>
+          <div className="sec">
+            <ul className="sec-itens">
+              {o.itens.map((it, i) => (
+                <li key={i}><span>{it.d}{Number(it.q) !== 1 && <small> {it.q} × {dinheiro(Number(it.v))}</small>}</span><b>{dinheiro(Math.round(Number(it.q) * Number(it.v) * 100) / 100)}</b></li>
+              ))}
+              {Number(o.desconto) > 0 && <><li className="sub"><span>Subtotal</span><b>{dinheiro(sub)}</b></li><li className="sub"><span>Desconto</span><b>− {dinheiro(Number(o.desconto))}</b></li></>}
+              <li className="tot"><span>Total</span><b>{dinheiro(total)}</b></li>
+            </ul>
+            {o.obs && <p className="note">{o.obs}</p>}
+            {o.status !== 'pago' && <div className="acts"><Link className="btn" href={`/painel/orcamento/${o.id}/editar`}>Editar orçamento</Link></div>}
           </div>
         </details>
 

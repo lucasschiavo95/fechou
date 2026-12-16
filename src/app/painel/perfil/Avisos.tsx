@@ -73,7 +73,7 @@ export default function Avisos({ vapid, avisoEmail, email, aparelhos }: { vapid:
     });
 
   return (
-    <section className="passo" style={{ maxWidth: 720, marginTop: 28 }} aria-labelledby="t-avisos">
+    <section className="pf-sec pf-largura" aria-labelledby="t-avisos">
       <h2 id="t-avisos">Avisos</h2>
       <p className="note">Saiba na hora quando o cliente abre o link, aprova, pede ajuste ou avisa que pagou.</p>
 

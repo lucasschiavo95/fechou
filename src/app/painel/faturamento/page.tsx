@@ -50,7 +50,7 @@ export default async function Faturamento({ searchParams }: { searchParams: Prom
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', alignItems: 'end' }}>
         <div>
           <h1>Ganhos</h1>
-          <p className="sub">O que você recebeu: os sinais na data em que foram marcados como recebidos e os pagamentos na data em que foram marcados como pagos.</p>
+          <p className="sub">O que entrou, pela data em que você marcou como recebido.</p>
         </div>
         {anos.length > 1 && (
           <nav className="anos" aria-label="Ano">
