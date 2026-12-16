@@ -444,3 +444,10 @@ input.curto{max-width:140px}
 .cl{min-height:100dvh;display:flex;flex-direction:column}
 .cl-corpo{flex:1}
 .cl:has(.cl-barra){padding-bottom:0}
+.saude{max-width:560px;margin:0 auto;padding-top:32px}
+.saude ul{list-style:none;padding:0;margin:20px 0 0;border:1px solid var(--line);border-radius:14px}
+.saude li{padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.saude li+li{border-top:1px solid var(--line)}
+.saude li span{color:var(--mut);font-size:15px}
+.saude li.bom b{color:var(--ok)}
+.saude li.ruim b{color:var(--warn)}

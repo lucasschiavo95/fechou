@@ -120,10 +120,11 @@ npm run build
 O jeito mais simples é a Vercel (hospedagem) com o Neon (banco Postgres), os dois criados pelo painel da Vercel. Não precisa configurar nenhum segredo: na primeira vez, o app cria sozinho o segredo da sessão e as chaves das notificações e guarda no banco.
 
 1. **Conta:** entre em [vercel.com](https://vercel.com) e crie uma conta com o GitHub.
-2. **Projeto:** clique em *Add New… → Project*, escolha o repositório `fechou` e clique em *Deploy*. Não precisa mudar nada. O site sobe, mas ainda sem banco: as páginas mostram erro até o passo 3.
+2. **Projeto:** clique em *Add New… → Project*, escolha o repositório `fechou` e clique em *Deploy*. Não precisa mudar nada. O site sobe, mas ainda sem banco: as páginas mostram "Algo deu errado" até o passo 4.
 3. **Banco:** no projeto, abra *Storage → Create Database → Neon*. Escolha o plano grátis e a região **São Paulo** (o servidor do app já está em São Paulo, no `vercel.json`). Ligue o banco ao projeto nos três ambientes. Isso cria a variável `DATABASE_URL` sozinho.
 4. **Publicar de novo:** em *Deployments*, abra o último, clique em *⋯ → Redeploy*. As tabelas são criadas no primeiro acesso.
-5. **Testar:** abra o endereço que a Vercel mostrou (algo como `fechou-xxxx.vercel.app`), crie sua conta, cadastre a chave Pix e mande um orçamento de teste para o seu próprio WhatsApp.
+5. **Conferir:** abra o endereço que a Vercel mostrou com `/saude` no fim (algo como `fechou-xxxx.vercel.app/saude`). Essa página diz se o banco está ligado e, se não estiver, o que falta fazer. Não mostra senhas nem dados.
+6. **Testar:** abra o endereço sem o `/saude`, crie sua conta, cadastre a chave Pix e mande um orçamento de teste para o seu próprio WhatsApp.
 
 Se o banco ficar em outra região, troque `gru1` no `vercel.json` pela região da Vercel mais próxima dele (por exemplo `iad1` para a costa leste dos EUA). Banco e servidor longe um do outro deixam cada página mais lenta.
 

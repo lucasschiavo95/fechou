@@ -1,10 +1,16 @@
 import 'server-only';
-import PDFDocument from 'pdfkit';
+import PDFDocument, { registerStdFonts } from 'pdfkit';
+// As fontes entram no código por import: na Vercel a função não leva a pasta de dados do pdfkit,
+// e sem isto o PDF falha com "Cannot load the standard font Helvetica".
+import Helvetica from 'pdfkit/standard-fonts/Helvetica';
+import HelveticaBold from 'pdfkit/standard-fonts/HelveticaBold';
 import QRCode from 'qrcode';
 import { pixDoOrcamento, type Documento } from './cobranca';
 import { reaisPorExtenso } from './extenso';
 import { agendaTexto, corValida, data, dinheiro, iniciais, tintaSobre } from './format';
 import { numero, totais, validoAte, valorSinal, type Orcamento, type Perfil } from './orc';
+
+registerStdFonts(Helvetica, HelveticaBold);
 
 // PDFs do orçamento, do recibo do sinal e do recibo final, em A4.
 
