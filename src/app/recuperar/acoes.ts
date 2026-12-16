@@ -4,21 +4,13 @@ import { createHash, randomBytes } from 'node:crypto';
 import { redirect } from 'next/navigation';
 import { abrirSessao } from '@/lib/auth';
 import { one, q } from '@/lib/db';
-import { origem } from '@/lib/dados';
 import { enviarEmail } from '@/lib/email';
+import { enderecoDoApp } from '@/lib/endereco';
 import { ipCliente, permitir } from '@/lib/limite';
 
 export type Estado = { erro?: string; ok?: boolean };
 
 const hashDo = (token: string) => createHash('sha256').update(token).digest('hex');
-
-// Endereço que vai no e-mail. Não vem do pedido, para ninguém conseguir trocar o site do link.
-async function enderecoDoApp() {
-  if (process.env.APP_URL) return process.env.APP_URL.replace(/\/+$/, '');
-  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
-  if (process.env.NODE_ENV !== 'production') return origem();
-  return null;
-}
 
 export async function pedirRecuperacao(_: Estado, f: FormData): Promise<Estado> {
   const email = String(f.get('email') || '').trim().toLowerCase();

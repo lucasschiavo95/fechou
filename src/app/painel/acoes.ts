@@ -1,5 +1,6 @@
 'use server';
 import { revalidatePath } from 'next/cache';
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { exigirUsuario, fecharSessao } from '@/lib/auth';
 import { q } from '@/lib/db';
@@ -137,6 +138,13 @@ export async function salvarPerfil(_: EstadoPerfil, f: FormData): Promise<Estado
 }
 
 export async function sair() {
+  // Quem sai deste aparelho para de receber avisos nele.
+  const jar = await cookies();
+  const endpoint = jar.get('fechou_push')?.value;
+  if (endpoint) {
+    await q('delete from push_inscricoes where endpoint = $1', [endpoint]);
+    jar.delete('fechou_push');
+  }
   await fecharSessao();
   redirect('/entrar');
 }

@@ -4,6 +4,8 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'Fechou',
   description: 'Orçamentos com Pix para autônomos, com link de aprovação para o cliente.',
+  appleWebApp: { capable: true, title: 'Fechou', statusBarStyle: 'default' },
+  icons: { icon: '/icone-192.png', apple: '/icone-180.png' },
 };
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#ffcc29' };

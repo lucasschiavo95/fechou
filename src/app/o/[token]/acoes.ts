@@ -2,6 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { q } from '@/lib/db';
 import { buscarPorToken, registrar } from '@/lib/dados';
+import { avisarDono } from '@/lib/avisos';
 import { permitir } from '@/lib/limite';
 import { vencido } from '@/lib/orc';
 
@@ -12,8 +13,10 @@ export async function aprovar(token: string) {
   if (!r) return;
   const { orc } = r;
   if ((orc.status !== 'aberto' && orc.status !== 'ajuste') || vencido(orc)) return;
-  await q(`update orcamentos set status='aprovado', aprovado_em=now(), atualizado_em=now() where id=$1 and status in ('aberto','ajuste')`, [orc.id]);
+  const mudou = await q(`update orcamentos set status='aprovado', aprovado_em=now(), atualizado_em=now() where id=$1 and status in ('aberto','ajuste') returning id`, [orc.id]);
+  if (!mudou.length) return; // dois toques seguidos: só o primeiro conta
   await registrar(orc.id, 'aprovado');
+  await avisarDono(r.dono.id, orc, 'aprovado');
   revalidatePath(`/o/${token}`);
 }
 
@@ -27,6 +30,7 @@ export async function pedirAjuste(token: string, _: EstadoAjuste, f: FormData): 
   if (!(await permitir(`ajuste:${r.orc.id}`, 5, 3600))) return { erro: 'Você já mandou vários pedidos agora há pouco. Se precisar de mais alguma coisa, fale pelo WhatsApp.' };
   await q(`update orcamentos set status = case when status = 'aprovado' then status else 'ajuste' end, atualizado_em=now() where id=$1`, [r.orc.id]);
   await registrar(r.orc.id, 'ajuste', texto);
+  await avisarDono(r.dono.id, r.orc, 'ajuste', texto);
   revalidatePath(`/o/${token}`);
   return { ok: true };
 }
@@ -40,5 +44,6 @@ export async function avisarPagamento(token: string) {
   if (!(await permitir(`pago:${r.orc.id}`, 5, 86400))) return;
   await q('update orcamentos set avisou_pagamento_em=now() where id=$1', [r.orc.id]);
   await registrar(r.orc.id, 'avisou_pagamento');
+  await avisarDono(r.dono.id, r.orc, 'avisou_pagamento');
   revalidatePath(`/o/${token}`);
 }

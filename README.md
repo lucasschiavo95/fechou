@@ -37,6 +37,11 @@ O profissional monta o orçamento e manda um link pelo WhatsApp. O cliente abre 
   - "Esqueci minha senha": 3 e-mails por conta e 10 pedidos por aparelho por hora;
   - link do cliente: 5 pedidos de ajuste por hora; "Já paguei" não repete em 10 minutos e vai no máximo 5 vezes por dia.
 - Trocar a senha desconecta a conta em todos os outros aparelhos.
+- **Avisos ao profissional** quando o cliente abre o link (só a primeira vez), aprova, pede ajuste ou avisa que pagou:
+  - por e-mail, que pode ser desligado em Meus dados;
+  - por notificação no celular ou no computador, ligada aparelho por aparelho em Meus dados. No iPhone, a pessoa primeiro adiciona o Fechou à tela de início.
+
+  O aviso sai depois que a página do cliente responde, sem deixá-la lenta. Tocar no aviso abre o orçamento. Em Meus dados há um botão para mandar um aviso de teste.
 
 ## Rodar no seu computador
 
@@ -83,7 +88,14 @@ npm run build
    - `SESSION_SECRET`: o texto do passo 2;
    - `RESEND_API_KEY`: a chave do passo 3;
    - `EMAIL_REMETENTE`: quem envia, como `Fechou <nao-responda@seudominio.com.br>`, no domínio confirmado no Resend;
-   - `APP_URL` (opcional): o endereço do site, como `https://fechou.com.br`. Na Vercel, sem ela, o app usa o endereço de produção do projeto.
+   - `APP_URL` (opcional): o endereço do site, como `https://fechou.com.br`. Na Vercel, sem ela, o app usa o endereço de produção do projeto;
+   - `VAPID_PUBLIC_KEY` e `VAPID_PRIVATE_KEY`: as chaves das notificações no celular. Gere uma vez com o comando abaixo e não troque depois, senão os aparelhos inscritos param de receber.
+
+     ```bash
+     npm run vapid
+     ```
+
+   - `VAPID_SUBJECT` (opcional): um contato para os serviços de notificação, como `mailto:voce@seudominio.com.br`. Sem ela, o app usa o endereço do site.
 5. Clique em *Deploy*. O endereço que a Vercel der (ou um domínio seu) é o que vai aparecer nos links enviados aos clientes.
 
 ### Banco de dados com versões
@@ -97,6 +109,7 @@ O arquivo `.env.example` mostra as variáveis. Para testar localmente com um ban
 - **O pagamento não é confirmado automaticamente.** O Pix é estático: o cliente avisa que pagou e o profissional confere no app do banco antes de marcar como pago. Para confirmar sozinho, é preciso integrar um provedor de Pix com webhook (Mercado Pago, Efí, Asaas etc.).
 - O limite de tentativas por aparelho usa o IP que a hospedagem informa. Na Vercel, esse IP é confiável. Em outra hospedagem, confira se o cabeçalho `x-forwarded-for` não pode ser falsificado.
 - Ainda não dá para trocar a senha pelo painel, só por "Esqueci minha senha".
+- Ainda não dá para escolher quais avisos receber: é tudo ou nada, por e-mail e por aparelho.
 - Ainda falta trazer do protótipo:
   - PDF do orçamento e do recibo;
   - catálogo de serviços salvos;
@@ -108,11 +121,12 @@ O arquivo `.env.example` mostra as variáveis. Para testar localmente com um ban
 
 - `src/app/entrar`: login e criação de conta.
 - `src/app/recuperar`: "Esqueci minha senha" e a página que cria a senha nova.
+- `public/sw.js`: o service worker que mostra as notificações. `src/app/manifest.ts` permite instalar o app na tela de início.
 - `src/app/painel`: área do profissional (lista, editor de orçamento, perfil) e as ações no servidor.
 - `src/app/o/[token]`: a página pública que o cliente abre.
 - `src/lib`:
   - banco (`db.ts`, `schema.ts`, `dados.ts`);
-  - sessão (`auth.ts`), limite de tentativas (`limite.ts`) e e-mail (`email.ts`);
+  - sessão (`auth.ts`), limite de tentativas (`limite.ts`), e-mail (`email.ts`) e avisos (`avisos.ts`);
   - Pix (`pix.ts`, com testes);
   - regras do orçamento (`orc.ts`);
   - formatação (`format.ts`).

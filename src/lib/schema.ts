@@ -78,4 +78,19 @@ create table senha_tokens (
 create index senha_tokens_usuario_idx on senha_tokens (usuario_id);
 `;
 
-export const MIGRACOES = [V1, V2];
+// Versão 3: avisos para o profissional (por e-mail e notificação no celular).
+const V3 = `
+alter table usuarios add column aviso_email boolean not null default true;
+
+create table push_inscricoes (
+  endpoint text primary key,
+  usuario_id text not null references usuarios(id) on delete cascade,
+  p256dh text not null,
+  auth text not null,
+  aparelho text not null default '',
+  criado_em timestamptz not null default now()
+);
+create index push_inscricoes_usuario_idx on push_inscricoes (usuario_id);
+`;
+
+export const MIGRACOES = [V1, V2, V3];

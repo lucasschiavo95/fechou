@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import QRCode from 'qrcode';
 import { usuarioAtual } from '@/lib/auth';
+import { avisarDono } from '@/lib/avisos';
 import { q } from '@/lib/db';
 import { buscarPorToken, registrar } from '@/lib/dados';
 import { agendaTexto, corValida, data, dinheiro, iniciais, tintaSobre } from '@/lib/format';
@@ -37,8 +38,12 @@ export default async function PaginaCliente({ params }: P) {
   const ehDono = eu?.id === dono.id;
   const ua = (await headers()).get('user-agent') || '';
   if (!ehDono && !o.visto_em && !ROBO.test(ua)) {
-    await q('update orcamentos set visto_em=now() where id=$1 and visto_em is null', [o.id]);
-    await registrar(o.id, 'visto');
+    // Só a primeira abertura conta (e avisa): duas abas ao mesmo tempo não geram dois avisos.
+    const primeira = await q('update orcamentos set visto_em=now() where id=$1 and visto_em is null returning id', [o.id]);
+    if (primeira.length) {
+      await registrar(o.id, 'visto');
+      await avisarDono(dono.id, o, 'visto');
+    }
   }
 
   const { sub, total } = totais(o);
