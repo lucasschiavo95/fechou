@@ -45,10 +45,9 @@ export default async function PaginaOrcamento({ params, searchParams }: { params
     const catalogo = (await listarServicos(u.id)).map((s) => ({ nome: s.nome, preco: s.preco }));
     return (
       <>
-        <h1>Novo orçamento</h1>
-        <p className="sub">Ao salvar, o Fechou gera um link para você mandar ao cliente pelo WhatsApp.</p>
+        <div className="ed-topo"><Link href="/painel" aria-label="Voltar para o início">←</Link><h1>Novo orçamento</h1></div>
         {!u.pix_chave && <p className="tag alerta" style={{ marginTop: 12 }}>Sem chave Pix cadastrada, o link não mostra o Pix. <Link href="/painel/perfil">Cadastrar agora</Link></p>}
-        <div className="ed"><Editor id={null} catalogo={catalogo} inicial={{ cliente: '', tel: '', itens: [], desconto: 0, sinal: 0, validade: u.validade || 15, agenda: '', endereco: '', obs: '' }} /></div>
+        <div className="ed-pag"><Editor id={null} catalogo={catalogo} inicial={{ cliente: '', tel: '', itens: [], desconto: 0, sinal: 0, validade: u.validade || 15, agenda: '', endereco: '', obs: '' }} /></div>
       </>
     );
   }

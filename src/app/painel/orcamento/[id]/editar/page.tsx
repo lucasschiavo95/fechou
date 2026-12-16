@@ -17,10 +17,9 @@ export default async function EditarOrcamento({ params }: { params: Promise<{ id
   const aprovado = o.status === 'aprovado';
   return (
     <>
-      <p><Link href={`/painel/orcamento/${o.id}`}>← Voltar sem salvar</Link></p>
-      <h1 style={{ marginTop: 10 }}>Editar orçamento nº {numero(o.numero)}</h1>
+      <div className="ed-topo"><Link href={`/painel/orcamento/${o.id}`} aria-label="Voltar sem salvar">←</Link><h1>Editar nº {numero(o.numero)}</h1></div>
       {aprovado && <p className="tag alerta" style={{ marginTop: 12 }}>Já foi aprovado. Se você mudar algo, o cliente precisa aprovar de novo.</p>}
-      <div className="ed">
+      <div className="ed-pag">
         <Editor id={o.id} catalogo={catalogo} inicial={{ cliente: o.cliente, tel: o.tel, itens: o.itens, desconto: o.desconto, sinal: o.sinal, validade: o.validade, agenda: o.agenda, endereco: o.endereco, obs: o.obs }} />
       </div>
     </>
