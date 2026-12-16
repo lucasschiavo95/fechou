@@ -6,8 +6,15 @@ O profissional monta o orçamento e manda um link pelo WhatsApp. O cliente abre 
 
 ## O que já funciona
 
-- Conta com e-mail e senha.
+- Conta com e-mail e senha, com "Esqueci minha senha" por e-mail.
 - Perfil com nome, profissão, cidade, WhatsApp, chave Pix e cor da marca.
+- **Chave Pix conferida:**
+  - celular com DDD e o 9;
+  - CPF e CNPJ pelos dígitos verificadores, inclusive o CNPJ com letras;
+  - e-mail;
+  - chave aleatória.
+
+  Se o tipo escolhido não bate com a chave, o app sugere o tipo certo. Depois de salvar, aparece um Pix de teste de R$ 1,00 para a pessoa pagar a si mesma e conferir.
 - Orçamento com itens, desconto, sinal de entrada (20% a 100%), data e endereço do serviço, validade e observações.
 - **Link do cliente** (`/o/<token>`):
   - mostra o orçamento;
@@ -24,6 +31,12 @@ O profissional monta o orçamento e manda um link pelo WhatsApp. O cliente abre 
   - a prévia do WhatsApp e o próprio dono não contam como "cliente abriu";
   - se o orçamento for editado depois de aprovado, o cliente precisa aprovar de novo.
 - Cada usuário só vê os próprios orçamentos. Um link inválido dá 404.
+- **Limite de tentativas** (guardado no banco, funciona com vários servidores):
+  - login: 5 senhas erradas por e-mail e 30 tentativas por aparelho a cada 15 minutos;
+  - criar conta: 10 por aparelho por hora;
+  - "Esqueci minha senha": 3 e-mails por conta e 10 pedidos por aparelho por hora;
+  - link do cliente: 5 pedidos de ajuste por hora; "Já paguei" não repete em 10 minutos e vai no máximo 5 vezes por dia.
+- Trocar a senha desconecta a conta em todos os outros aparelhos.
 
 ## Rodar no seu computador
 
@@ -38,6 +51,8 @@ npm run dev
 ```
 
 Abra http://localhost:3000. Sem `DATABASE_URL`, o app usa um Postgres embutido (PGlite) salvo na pasta `.data/`. Não precisa instalar banco nenhum.
+
+Sem `RESEND_API_KEY`, o e-mail de "Esqueci minha senha" não é enviado: ele aparece no terminal onde o `npm run dev` está rodando, com o link.
 
 Outros comandos:
 
@@ -62,17 +77,26 @@ npm run build
    openssl rand -base64 32
    ```
 
-3. **Hospedagem:** na [Vercel](https://vercel.com), importe este repositório do GitHub. Em *Environment Variables*, crie:
+3. **E-mail:** crie uma conta no [Resend](https://resend.com) (grátis até 3 mil e-mails por mês) e gere uma API key. Ele serve para o "Esqueci minha senha". Enquanto você não confirmar um domínio seu lá, o Resend só entrega para o e-mail da própria conta Resend. Confirme o domínio antes de abrir para outras pessoas.
+4. **Hospedagem:** na [Vercel](https://vercel.com), importe este repositório do GitHub. Em *Environment Variables*, crie:
    - `DATABASE_URL`: a connection string do passo 1;
-   - `SESSION_SECRET`: o texto do passo 2.
-4. Clique em *Deploy*. O endereço que a Vercel der (ou um domínio seu) é o que vai aparecer nos links enviados aos clientes.
+   - `SESSION_SECRET`: o texto do passo 2;
+   - `RESEND_API_KEY`: a chave do passo 3;
+   - `EMAIL_REMETENTE`: quem envia, como `Fechou <nao-responda@seudominio.com.br>`, no domínio confirmado no Resend;
+   - `APP_URL` (opcional): o endereço do site, como `https://fechou.com.br`. Na Vercel, sem ela, o app usa o endereço de produção do projeto.
+5. Clique em *Deploy*. O endereço que a Vercel der (ou um domínio seu) é o que vai aparecer nos links enviados aos clientes.
+
+### Banco de dados com versões
+
+As mudanças no banco ficam em `src/lib/schema.ts`, numa lista em ordem. Ao subir, o servidor aplica só as que ainda faltam e anota cada uma na tabela `migracoes`. Para mudar o banco, acrescente uma versão no fim da lista. Nunca edite uma versão que já foi ao ar.
 
 O arquivo `.env.example` mostra as variáveis. Para testar localmente com um banco real, copie-o para `.env.local` e preencha.
 
 ## Limites desta versão
 
 - **O pagamento não é confirmado automaticamente.** O Pix é estático: o cliente avisa que pagou e o profissional confere no app do banco antes de marcar como pago. Para confirmar sozinho, é preciso integrar um provedor de Pix com webhook (Mercado Pago, Efí, Asaas etc.).
-- Não há limite de tentativas no login, nem recuperação de senha.
+- O limite de tentativas por aparelho usa o IP que a hospedagem informa. Na Vercel, esse IP é confiável. Em outra hospedagem, confira se o cabeçalho `x-forwarded-for` não pode ser falsificado.
+- Ainda não dá para trocar a senha pelo painel, só por "Esqueci minha senha".
 - Ainda falta trazer do protótipo:
   - PDF do orçamento e do recibo;
   - catálogo de serviços salvos;
@@ -83,11 +107,12 @@ O arquivo `.env.example` mostra as variáveis. Para testar localmente com um ban
 ## Como o código está organizado
 
 - `src/app/entrar`: login e criação de conta.
+- `src/app/recuperar`: "Esqueci minha senha" e a página que cria a senha nova.
 - `src/app/painel`: área do profissional (lista, editor de orçamento, perfil) e as ações no servidor.
 - `src/app/o/[token]`: a página pública que o cliente abre.
 - `src/lib`:
   - banco (`db.ts`, `schema.ts`, `dados.ts`);
-  - sessão (`auth.ts`);
+  - sessão (`auth.ts`), limite de tentativas (`limite.ts`) e e-mail (`email.ts`);
   - Pix (`pix.ts`, com testes);
   - regras do orçamento (`orc.ts`);
   - formatação (`format.ts`).

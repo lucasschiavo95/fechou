@@ -1,13 +1,25 @@
 import 'server-only';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { SCHEMA } from './schema';
+import { MIGRACOES } from './schema';
 
 type Rows<T> = { rows: T[] };
 type Runner = {
   query: <T = Record<string, unknown>>(text: string, params?: unknown[]) => Promise<Rows<T>>;
   exec: (sql: string) => Promise<unknown>;
 };
+
+// Roda dentro de uma transação. A trava impede que dois servidores subindo juntos apliquem a mesma versão.
+async function migrar(tx: Runner) {
+  await tx.query('select pg_advisory_xact_lock(4202512)');
+  await tx.exec('create table if not exists migracoes (versao integer primary key, aplicada_em timestamptz not null default now())');
+  const atual = (await tx.query<{ v: number }>('select coalesce(max(versao), 0)::int as v from migracoes')).rows[0].v;
+  for (let i = atual; i < MIGRACOES.length; i++) {
+    await tx.exec(MIGRACOES[i]);
+    await tx.query('insert into migracoes (versao) values ($1)', [i + 1]);
+    console.log(`Banco atualizado para a versão ${i + 1}.`);
+  }
+}
 
 const g = globalThis as unknown as { __fechouDb?: Promise<Runner> };
 
@@ -21,6 +33,17 @@ async function abrir(): Promise<Runner> {
       query: async (text, params) => (await pool.query(text, params as unknown[])) as never,
       exec: (sql) => pool.query(sql),
     };
+    const c = await pool.connect();
+    try {
+      await c.query('begin');
+      await migrar({ query: async (text, params) => (await c.query(text, params as unknown[])) as never, exec: (sql) => c.query(sql) });
+      await c.query('commit');
+    } catch (e) {
+      await c.query('rollback').catch(() => {});
+      throw e;
+    } finally {
+      c.release();
+    }
   } else {
     if (process.env.NODE_ENV === 'production') {
       console.warn('DATABASE_URL não definido: usando banco local em .data/, que não serve para produção.');
@@ -33,8 +56,8 @@ async function abrir(): Promise<Runner> {
       query: async (text, params) => lite.query(text, params as unknown[]) as never,
       exec: (sql) => lite.exec(sql),
     };
+    await lite.transaction((tx) => migrar({ query: async (text, params) => tx.query(text, params as unknown[]) as never, exec: (sql) => tx.exec(sql) }));
   }
-  await r.exec(SCHEMA);
   return r;
 }
 

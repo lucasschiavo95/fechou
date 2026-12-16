@@ -7,7 +7,7 @@ import { q } from '@/lib/db';
 import { buscarPorToken, registrar } from '@/lib/dados';
 import { agendaTexto, corValida, data, dinheiro, iniciais, tintaSobre } from '@/lib/format';
 import { devido, etapa, linkWhats, numero, totais, valorSinal, validoAte, vencido } from '@/lib/orc';
-import { normalizarChave, pixCopiaECola } from '@/lib/pix';
+import { conferirChave, pixCopiaECola } from '@/lib/pix';
 import Copiar from '@/components/Copiar';
 import { aprovar, avisarPagamento } from './acoes';
 import Ajuste from './Ajuste';
@@ -45,7 +45,8 @@ export default async function PaginaCliente({ params }: P) {
   const e = etapa(o);
   const falta = devido(o);
   const venc = vencido(o);
-  const chave = normalizarChave(dono.pix_tipo, dono.pix_chave);
+  const conf = conferirChave(dono.pix_tipo, dono.pix_chave);
+  const chave = conf.ok ? conf.chave : '';
   const pix = e !== 'pago' && chave ? pixCopiaECola({ chave, nome: dono.pix_nome || dono.nome, cidade: dono.cidade, valor: falta, txid: `ORC${numero(o.numero)}${e === 'sinal' ? 'S' : e === 'restante' ? 'R' : ''}` }) : '';
   const qr = pix ? await QRCode.toString(pix, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#111111', light: '#ffffff' } }) : '';
   const cor = corValida(dono.cor);
@@ -100,6 +101,12 @@ export default async function PaginaCliente({ params }: P) {
             {o.status !== 'recusado' && <div style={{ marginTop: 10 }}><Ajuste token={token} nome={dono.nome || 'O prestador'} /></div>}
           </section>
 
+          {!pix && o.status !== 'recusado' && (
+            <section className="passo">
+              <h2>2. Pagamento</h2>
+              <p style={{ marginTop: 6 }}>{dinheiro(falta)}{e === 'sinal' ? ' de sinal' : ''}. Combine a forma de pagamento com {dono.nome || 'o prestador'}{dono.whats ? ' pelo WhatsApp' : ''}.</p>
+            </section>
+          )}
           {pix && o.status !== 'recusado' && (
             <section className="passo">
               <h2>2. Pagar com Pix</h2>

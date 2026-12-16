@@ -20,17 +20,73 @@ export function crc16(s: string) {
   return c.toString(16).toUpperCase().padStart(4, '0');
 }
 
-export function normalizarChave(tipo: TipoChave | string, chave: string) {
-  const k = String(chave || '').trim();
-  const dig = k.replace(/\D/g, '');
+export const NOME_TIPO: Record<TipoChave, string> = { cel: 'Celular', doc: 'CPF ou CNPJ', email: 'E-mail', evp: 'Chave aleatória' };
+
+export type Conferencia = { ok: true; chave: string } | { ok: false; erro: string };
+
+function cpfOk(d: string) {
+  if (!/^\d{11}$/.test(d) || /^(\d)\1{10}$/.test(d)) return false;
+  const dv = (n: number) => {
+    let s = 0;
+    for (let i = 0; i < n; i++) s += Number(d[i]) * (n + 1 - i);
+    const r = (s * 10) % 11;
+    return r === 10 ? 0 : r;
+  };
+  return dv(9) === Number(d[9]) && dv(10) === Number(d[10]);
+}
+
+// Vale para o CNPJ só de números e para o alfanumérico (emitido desde julho de 2026).
+function cnpjOk(c: string) {
+  if (!/^[A-Z0-9]{12}\d{2}$/.test(c) || /^(.)\1{13}$/.test(c)) return false;
+  const dv = (n: number) => {
+    const pesos = n === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    let s = 0;
+    for (let i = 0; i < n; i++) s += (c.charCodeAt(i) - 48) * pesos[i];
+    const r = s % 11;
+    return r < 2 ? 0 : 11 - r;
+  };
+  return dv(12) === Number(c[12]) && dv(13) === Number(c[13]);
+}
+
+function conferirTipo(tipo: TipoChave, k: string): Conferencia {
   if (tipo === 'cel') {
-    let d = dig;
-    if (d.startsWith('55') && d.length > 11) d = d.slice(2);
-    return d ? '+55' + d : '';
+    let d = k.replace(/\D/g, '');
+    if (k.startsWith('+')) {
+      if (!d.startsWith('55')) return { ok: false, erro: 'O Pix só aceita celular do Brasil (+55).' };
+      d = d.slice(2);
+    } else if (d.length === 13 && d.startsWith('55')) d = d.slice(2);
+    if (d.length === 12 && d.startsWith('0')) d = d.slice(1);
+    if (!/^[1-9]{2}9\d{8}$/.test(d)) return { ok: false, erro: 'Digite o celular com DDD e o 9 na frente, por exemplo (11) 98765-4321.' };
+    return { ok: true, chave: '+55' + d };
   }
-  if (tipo === 'doc') return dig;
-  if (tipo === 'email') return k.toLowerCase();
-  return k;
+  if (tipo === 'doc') {
+    const c = k.toUpperCase().replace(/[\s./-]/g, '');
+    if (/^\d{11}$/.test(c)) return cpfOk(c) ? { ok: true, chave: c } : { ok: false, erro: 'Esse CPF não existe. Confira os números.' };
+    if (c.length === 14) return cnpjOk(c) ? { ok: true, chave: c } : { ok: false, erro: 'Esse CNPJ não existe. Confira os números e letras.' };
+    return { ok: false, erro: 'O CPF tem 11 números e o CNPJ tem 14 caracteres.' };
+  }
+  if (tipo === 'email') {
+    const e = k.toLowerCase();
+    if (e.length > 77 || !/^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(e)) return { ok: false, erro: 'Esse e-mail não parece válido.' };
+    return { ok: true, chave: e };
+  }
+  const h = k.toLowerCase().replace(/-/g, '');
+  if (!/^[0-9a-f]{32}$/.test(h)) return { ok: false, erro: 'A chave aleatória tem 32 letras e números, no formato 1a2b3c4d-1a2b-1a2b-1a2b-1a2b3c4d5e6f.' };
+  return { ok: true, chave: `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}` };
+}
+
+// Confere e padroniza a chave. Uma chave errada gera um QR Code que o banco do cliente recusa.
+export function conferirChave(tipo: string, chave: string): Conferencia {
+  const k = String(chave || '').trim();
+  if (!k) return { ok: true, chave: '' };
+  const t: TipoChave = tipo in NOME_TIPO ? (tipo as TipoChave) : 'cel';
+  const r = conferirTipo(t, k);
+  if (r.ok) return r;
+  // Celular e CPF podem ter os mesmos 11 números: entre os dois, só a mensagem do tipo escolhido.
+  const numerico = (x: TipoChave) => x === 'cel' || x === 'doc';
+  const outros = (Object.keys(NOME_TIPO) as TipoChave[]).filter((o) => o !== t && !(numerico(o) && numerico(t)) && conferirTipo(o, k).ok);
+  if (outros.length === 1) return { ok: false, erro: `Isso parece ${outros[0] === 'doc' ? 'um CPF ou CNPJ' : outros[0] === 'email' ? 'um e-mail' : outros[0] === 'cel' ? 'um celular' : 'uma chave aleatória'}. Mude o tipo da chave para "${NOME_TIPO[outros[0]]}".` };
+  return r;
 }
 
 export function pixCopiaECola(o: { chave: string; nome: string; cidade: string; valor: number; txid: string }) {

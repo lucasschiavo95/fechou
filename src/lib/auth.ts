@@ -17,8 +17,10 @@ function segredo() {
   return new TextEncoder().encode(s);
 }
 
+// A sessão leva a "versão" do usuário. Trocar a senha aumenta a versão e derruba as sessões antigas.
 export async function abrirSessao(usuarioId: string) {
-  const jwt = await new SignJWT({})
+  const u = await one<{ v: number }>('select sessao_versao as v from usuarios where id = $1', [usuarioId]);
+  const jwt = await new SignJWT({ v: u?.v ?? 0 })
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(usuarioId)
     .setIssuedAt()
@@ -43,10 +45,13 @@ export async function usuarioAtual(): Promise<Perfil | null> {
   try {
     const { payload } = await jwtVerify(jwt, segredo());
     if (!payload.sub) return null;
-    return await one<Perfil>(
-      'select id, email, nome, prof, whats, cidade, pix_tipo, pix_chave, pix_nome, cor, validade from usuarios where id = $1',
+    const r = await one<Perfil & { sessao_versao: number }>(
+      'select id, email, nome, prof, whats, cidade, pix_tipo, pix_chave, pix_nome, cor, validade, sessao_versao from usuarios where id = $1',
       [payload.sub],
     );
+    if (!r || r.sessao_versao !== (Number(payload.v) || 0)) return null;
+    const { sessao_versao: _, ...perfil } = r;
+    return perfil;
   } catch {
     return null;
   }

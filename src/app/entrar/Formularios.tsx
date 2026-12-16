@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useActionState } from 'react';
 import { criarConta, entrar, type Estado } from './acoes';
 
@@ -27,7 +28,10 @@ export default function Formularios() {
         <label htmlFor="e-senha">Senha</label>
         <input id="e-senha" name="senha" type="password" autoComplete="current-password" required />
         {e1.erro && <p className="erro" role="alert">{e1.erro}</p>}
-        <div className="acts"><button disabled={p1}>{p1 ? 'Entrando…' : 'Entrar'}</button></div>
+        <div className="acts" style={{ alignItems: 'center' }}>
+          <button disabled={p1}>{p1 ? 'Entrando…' : 'Entrar'}</button>
+          <Link href="/recuperar">Esqueci minha senha</Link>
+        </div>
       </form>
     </div>
   );

@@ -5,6 +5,7 @@ import { exigirUsuario, fecharSessao } from '@/lib/auth';
 import { q } from '@/lib/db';
 import { buscarOrcamento, novoId, novoToken, registrar } from '@/lib/dados';
 import { corValida } from '@/lib/format';
+import { conferirChave } from '@/lib/pix';
 import { limparItens, type Status } from '@/lib/orc';
 
 export type DadosOrcamento = {
@@ -116,13 +117,20 @@ export async function novoLink(id: string) {
   revalidatePath(`/painel/orcamento/${id}`);
 }
 
-export async function salvarPerfil(f: FormData) {
+export type EstadoPerfil = { erro?: string; valores?: Record<string, string> };
+
+export async function salvarPerfil(_: EstadoPerfil, f: FormData): Promise<EstadoPerfil> {
   const u = await exigirUsuario();
   const g = (k: string, n = 120) => String(f.get(k) ?? '').trim().slice(0, n);
   const tipo = ['cel', 'doc', 'email', 'evp'].includes(g('pix_tipo')) ? g('pix_tipo') : 'cel';
+  const chave = conferirChave(tipo, g('pix_chave', 100));
+  if (!chave.ok) {
+    const valores = Object.fromEntries(['nome', 'prof', 'whats', 'cidade', 'pix_tipo', 'pix_chave', 'pix_nome', 'validade', 'cor'].map((k) => [k, g(k)]));
+    return { erro: chave.erro, valores };
+  }
   await q(
     `update usuarios set nome=$2, prof=$3, whats=$4, cidade=$5, pix_tipo=$6, pix_chave=$7, pix_nome=$8, cor=$9, validade=$10 where id=$1`,
-    [u.id, g('nome', 80), g('prof', 60), g('whats', 30), g('cidade', 60), tipo, g('pix_chave', 77), g('pix_nome', 60), corValida(g('cor', 7)), Math.max(1, Math.min(365, parseInt(g('validade')) || 15))],
+    [u.id, g('nome', 80), g('prof', 60), g('whats', 30), g('cidade', 60), tipo, chave.chave, g('pix_nome', 60), corValida(g('cor', 7)), Math.max(1, Math.min(365, parseInt(g('validade')) || 15))],
   );
   revalidatePath('/painel', 'layout');
   redirect('/painel/perfil?ok=1');

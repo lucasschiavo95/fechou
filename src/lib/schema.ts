@@ -1,5 +1,8 @@
-// Estrutura do banco do Fechou. Roda a cada início do servidor; cada comando pode rodar de novo sem estragar nada.
-export const SCHEMA = `
+// Versões do banco do Fechou, em ordem. Cada uma roda uma única vez, na primeira vez que o servidor sobe
+// depois de ela ser adicionada. Para mudar o banco, acrescente uma versão no fim: nunca edite uma que já foi ao ar.
+
+// Versão 1: a estrutura inicial. Usa "if not exists" porque bancos criados antes do controle de versões já a têm.
+const V1 = `
 create table if not exists usuarios (
   id text primary key,
   email text not null unique,
@@ -53,3 +56,26 @@ create table if not exists eventos (
 
 create index if not exists eventos_orcamento_idx on eventos (orcamento_id, criado_em desc);
 `;
+
+// Versão 2: limite de tentativas, recuperação de senha e sessões que podem ser derrubadas.
+const V2 = `
+alter table usuarios add column sessao_versao integer not null default 0;
+
+create table tentativas (
+  id bigint generated always as identity primary key,
+  chave text not null,
+  criado_em timestamptz not null default now()
+);
+create index tentativas_chave_idx on tentativas (chave, criado_em);
+
+create table senha_tokens (
+  hash text primary key,
+  usuario_id text not null references usuarios(id) on delete cascade,
+  expira_em timestamptz not null,
+  usado_em timestamptz,
+  criado_em timestamptz not null default now()
+);
+create index senha_tokens_usuario_idx on senha_tokens (usuario_id);
+`;
+
+export const MIGRACOES = [V1, V2];

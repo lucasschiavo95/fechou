@@ -3,6 +3,7 @@ import { exigirUsuario } from '@/lib/auth';
 import { listarOrcamentos, origem } from '@/lib/dados';
 import { dataHora, data, dinheiro } from '@/lib/format';
 import { devido, numero, STATUS, totais, valorSinal, vencido, type Orcamento } from '@/lib/orc';
+import { conferirChave } from '@/lib/pix';
 import { mensagemEnvio } from './mensagens';
 
 export const metadata = { title: 'Meus orçamentos · Fechou' };
@@ -18,8 +19,10 @@ function situacao(o: Orcamento) {
   return { t: STATUS[o.status], c: '' };
 }
 
-export default async function Painel() {
+export default async function Painel({ searchParams }: { searchParams: Promise<{ senha?: string }> }) {
   const u = await exigirUsuario();
+  const { senha } = await searchParams;
+  const pixOk = conferirChave(u.pix_tipo, u.pix_chave).ok;
   const [lista, base] = await Promise.all([listarOrcamentos(u.id), origem()]);
   const abertos = lista.filter((o) => o.status === 'aberto' || o.status === 'ajuste');
   const aprovados = lista.filter((o) => o.status === 'aprovado');
@@ -30,7 +33,8 @@ export default async function Painel() {
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', alignItems: 'end' }}>
         <div>
           <h1>Meus orçamentos</h1>
-          <p className="sub">{u.pix_chave ? 'Mande o link pelo WhatsApp: o cliente aprova e paga pelo celular.' : <>Antes de enviar, <Link href="/painel/perfil">cadastre sua chave Pix</Link>.</>}</p>
+          <p className="sub">{!u.pix_chave ? <>Antes de enviar, <Link href="/painel/perfil">cadastre sua chave Pix</Link>.</> : pixOk ? 'Mande o link pelo WhatsApp: o cliente aprova e paga pelo celular.' : <>Sua chave Pix tem um problema e o cliente não consegue pagar. <Link href="/painel/perfil">Corrigir agora</Link>.</>}</p>
+          {senha && <p className="ok" role="status">Senha nova salva.</p>}
         </div>
         <Link className="btn pri" href="/painel/orcamento/novo">Novo orçamento</Link>
       </div>
