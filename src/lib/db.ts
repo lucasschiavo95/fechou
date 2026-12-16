@@ -24,11 +24,17 @@ async function migrar(tx: Runner) {
 const g = globalThis as unknown as { __fechouDb?: Promise<Runner> };
 
 async function abrir(): Promise<Runner> {
-  const url = process.env.DATABASE_URL;
+  // A integração do Neon na Vercel cria DATABASE_URL; alguns modelos usam POSTGRES_URL.
+  const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
   let r: Runner;
+  if (!url && process.env.VERCEL) {
+    throw new Error('Falta o banco de dados: crie um Postgres (Neon) em Storage na Vercel ou defina DATABASE_URL, e publique de novo.');
+  }
   if (url) {
     const { Pool } = await import('pg');
-    const pool = new Pool({ connectionString: url, max: 5 });
+    const pool = new Pool({ connectionString: url, max: 5, idleTimeoutMillis: 10_000, connectionTimeoutMillis: 10_000 });
+    // O Neon fecha conexões paradas; sem isto, o erro numa conexão ociosa derrubaria o servidor.
+    pool.on('error', (e) => console.error('Conexão com o banco caiu (o app abre outra):', e.message));
     r = {
       query: async (text, params) => (await pool.query(text, params as unknown[])) as never,
       exec: (sql) => pool.query(sql),

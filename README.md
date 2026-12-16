@@ -101,30 +101,30 @@ npm run typecheck
 npm run build
 ```
 
-## Colocar no ar (grátis para começar)
+## Colocar no ar
 
-1. **Banco de dados:** crie um projeto no [Neon](https://neon.tech) ou no [Supabase](https://supabase.com) e copie a *connection string* do Postgres (começa com `postgres://`). As tabelas são criadas sozinhas no primeiro acesso.
-2. **Segredo da sessão:** gere um texto aleatório. Pode ser com o comando abaixo ou com qualquer gerador de senha de 32 caracteres ou mais.
+O jeito mais simples é a Vercel (hospedagem) com o Neon (banco Postgres), os dois criados pelo painel da Vercel. Não precisa configurar nenhum segredo: na primeira vez, o app cria sozinho o segredo da sessão e as chaves das notificações e guarda no banco.
 
-   ```bash
-   openssl rand -base64 32
-   ```
+1. **Conta:** entre em [vercel.com](https://vercel.com) e crie uma conta com o GitHub.
+2. **Projeto:** clique em *Add New… → Project*, escolha o repositório `fechou` e clique em *Deploy*. Não precisa mudar nada. O site sobe, mas ainda sem banco: as páginas mostram erro até o passo 3.
+3. **Banco:** no projeto, abra *Storage → Create Database → Neon*. Escolha o plano grátis e a região **São Paulo** (o servidor do app já está em São Paulo, no `vercel.json`). Ligue o banco ao projeto nos três ambientes. Isso cria a variável `DATABASE_URL` sozinho.
+4. **Publicar de novo:** em *Deployments*, abra o último, clique em *⋯ → Redeploy*. As tabelas são criadas no primeiro acesso.
+5. **Testar:** abra o endereço que a Vercel mostrou (algo como `fechou-xxxx.vercel.app`), crie sua conta, cadastre a chave Pix e mande um orçamento de teste para o seu próprio WhatsApp.
 
-3. **E-mail:** crie uma conta no [Resend](https://resend.com) (grátis até 3 mil e-mails por mês) e gere uma API key. Ele serve para o "Esqueci minha senha". Enquanto você não confirmar um domínio seu lá, o Resend só entrega para o e-mail da própria conta Resend. Confirme o domínio antes de abrir para outras pessoas.
-4. **Hospedagem:** na [Vercel](https://vercel.com), importe este repositório do GitHub. Em *Environment Variables*, crie:
-   - `DATABASE_URL`: a connection string do passo 1;
-   - `SESSION_SECRET`: o texto do passo 2;
-   - `RESEND_API_KEY`: a chave do passo 3;
-   - `EMAIL_REMETENTE`: quem envia, como `Fechou <nao-responda@seudominio.com.br>`, no domínio confirmado no Resend;
-   - `APP_URL` (opcional): o endereço do site, como `https://fechou.com.br`. Na Vercel, sem ela, o app usa o endereço de produção do projeto;
-   - `VAPID_PUBLIC_KEY` e `VAPID_PRIVATE_KEY`: as chaves das notificações no celular. Gere uma vez com o comando abaixo e não troque depois, senão os aparelhos inscritos param de receber.
+Se o banco ficar em outra região, troque `gru1` no `vercel.json` pela região da Vercel mais próxima dele (por exemplo `iad1` para a costa leste dos EUA). Banco e servidor longe um do outro deixam cada página mais lenta.
 
-     ```bash
-     npm run vapid
-     ```
+**Plano da Vercel:** o plano grátis (Hobby) é para uso pessoal, sem fins comerciais. Serve para testar e mostrar para os primeiros profissionais. Quando começar a cobrar a assinatura, passe o projeto para o plano Pro.
 
-   - `VAPID_SUBJECT` (opcional): um contato para os serviços de notificação, como `mailto:voce@seudominio.com.br`. Sem ela, o app usa o endereço do site.
-5. Clique em *Deploy*. O endereço que a Vercel der (ou um domínio seu) é o que vai aparecer nos links enviados aos clientes.
+### Depois, quando quiser
+
+- **E-mail** (para "Esqueci minha senha" e os avisos por e-mail): crie uma conta no [Resend](https://resend.com) (grátis até 3 mil e-mails por mês), confirme lá um domínio seu e crie em *Settings → Environment Variables* da Vercel:
+  - `RESEND_API_KEY`: a chave do Resend;
+  - `EMAIL_REMETENTE`: quem envia, como `Fechou <nao-responda@seudominio.com.br>`.
+
+  Sem isso o app funciona, mas "Esqueci minha senha" não manda o e-mail e os avisos saem só como notificação no aparelho.
+- **Domínio próprio** (como `fechou.com.br`): em *Settings → Domains*. Depois crie `APP_URL` com esse endereço, para os links dos e-mails usarem o domínio.
+- **Segredos fixos** (opcional): `SESSION_SECRET`, `VAPID_PUBLIC_KEY` e `VAPID_PRIVATE_KEY` substituem os que o app guarda no banco. Trocar `SESSION_SECRET` desconecta todo mundo; trocar as chaves VAPID faz os aparelhos inscritos pararem de receber avisos.
+- Depois de mudar uma variável, publique de novo (*Redeploy*).
 
 ### Banco de dados com versões
 
@@ -151,7 +151,7 @@ O arquivo `.env.example` mostra as variáveis. Para testar localmente com um ban
 - `src/app/o/[token]`: a página pública que o cliente abre.
 - `src/lib`:
   - banco (`db.ts`, `schema.ts`, `dados.ts`);
-  - sessão (`auth.ts`), limite de tentativas (`limite.ts`), e-mail (`email.ts`) e avisos (`avisos.ts`);
+  - sessão (`auth.ts`), segredos que o app cria e guarda no banco (`config.ts`), limite de tentativas (`limite.ts`), e-mail (`email.ts`) e avisos (`avisos.ts`);
   - Pix (`pix.ts`, com testes);
   - regras do orçamento (`orc.ts`), cobrança e documentos (`cobranca.ts`), catálogo (`servicos.ts`, `exemplos.ts`);
   - faturamento (`faturamento.ts`, com testes) e agenda (`agenda.ts`, com testes);

@@ -112,4 +112,13 @@ alter table orcamentos add column confirmado_em timestamptz;
 create index orcamentos_agenda_idx on orcamentos (usuario_id, agenda) where agenda <> '';
 `;
 
-export const MIGRACOES = [V1, V2, V3, V4, V5];
+// Versão 6: segredos que o app gera sozinho (sessão e chaves das notificações).
+const V6 = `
+create table config (
+  chave text primary key,
+  valor text not null,
+  criado_em timestamptz not null default now()
+);
+`;
+
+export const MIGRACOES = [V1, V2, V3, V4, V5, V6];

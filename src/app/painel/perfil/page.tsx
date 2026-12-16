@@ -2,7 +2,7 @@ import QRCode from 'qrcode';
 import { exigirUsuario } from '@/lib/auth';
 import { conferirChave, pixCopiaECola } from '@/lib/pix';
 import Copiar from '@/components/Copiar';
-import { chavesVapid } from '@/lib/avisos';
+import { chavesVapid } from '@/lib/config';
 import { one } from '@/lib/db';
 import Avisos from './Avisos';
 import FormPerfil from './FormPerfil';
@@ -25,7 +25,7 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
     <>
       <FormPerfil inicial={inicial} ok={!!ok} novo={!!novo} />
       {!chave.ok && <p className="tag alerta" role="alert" style={{ marginTop: 18, maxWidth: 720 }}>A chave Pix salva tem um problema: {chave.erro} Seus clientes não conseguem pagar até você corrigir.</p>}
-      <Avisos vapid={chavesVapid()?.publicKey ?? null} avisoEmail={av?.aviso_email ?? true} email={u.email} aparelhos={av?.n ?? 0} />
+      <Avisos vapid={(await chavesVapid()).publicKey} avisoEmail={av?.aviso_email ?? true} email={u.email} aparelhos={av?.n ?? 0} />
       {teste && (
         <section className="passo" style={{ maxWidth: 720, marginTop: 28 }}>
           <h2>Teste o seu Pix</h2>

@@ -6,6 +6,7 @@ import { enviarEmail } from './email';
 import { enderecoDoApp } from './endereco';
 import { dinheiro } from './format';
 import { devido, numero, totais, valorSinal, type Orcamento } from './orc';
+import { chavesVapid } from './config';
 
 // Avisos para o profissional quando o cliente mexe no orçamento: por e-mail e por notificação no celular.
 
@@ -32,12 +33,6 @@ export function mensagemAviso(tipo: TipoAviso, o: Orcamento, texto = ''): Aviso 
   }
 }
 
-export function chavesVapid() {
-  const publicKey = process.env.VAPID_PUBLIC_KEY;
-  const privateKey = process.env.VAPID_PRIVATE_KEY;
-  return publicKey && privateKey ? { publicKey, privateKey } : null;
-}
-
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export type Entrega = { email: boolean; aparelhos: number };
@@ -61,8 +56,7 @@ export async function entregar(usuarioId: string, a: Aviso, base: string | null)
 }
 
 async function enviarPush(usuarioId: string, a: Aviso, base: string | null) {
-  const chaves = chavesVapid();
-  if (!chaves) return 0;
+  const chaves = await chavesVapid();
   const subject = process.env.VAPID_SUBJECT || (base?.startsWith('https://') ? base : 'mailto:avisos@example.com');
   const lista = await q<{ endpoint: string; p256dh: string; auth: string }>('select endpoint, p256dh, auth from push_inscricoes where usuario_id = $1', [usuarioId]);
   const payload = JSON.stringify({ titulo: a.titulo, corpo: a.corpo, url: a.caminho, tag: a.tag });

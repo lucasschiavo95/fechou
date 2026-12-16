@@ -2,19 +2,16 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { SignJWT, jwtVerify } from 'jose';
+import { segredoDaSessao } from './config';
 import { one } from './db';
 import type { Perfil } from './orc';
 
 const COOKIE = 'fechou_sessao';
 const DIAS = 30;
 
-function segredo() {
-  const s = process.env.SESSION_SECRET;
-  if (!s) {
-    if (process.env.NODE_ENV === 'production') throw new Error('Defina SESSION_SECRET nas variáveis de ambiente.');
-    return new TextEncoder().encode('segredo-de-desenvolvimento-nao-use-em-producao');
-  }
-  return new TextEncoder().encode(s);
+// SESSION_SECRET, se existir; senão, um segredo criado pelo app e guardado no banco.
+async function segredo() {
+  return new TextEncoder().encode(await segredoDaSessao());
 }
 
 // A sessão leva a "versão" do usuário. Trocar a senha aumenta a versão e derruba as sessões antigas.
@@ -25,7 +22,7 @@ export async function abrirSessao(usuarioId: string) {
     .setSubject(usuarioId)
     .setIssuedAt()
     .setExpirationTime(`${DIAS}d`)
-    .sign(segredo());
+    .sign(await segredo());
   (await cookies()).set(COOKIE, jwt, {
     httpOnly: true,
     sameSite: 'lax',
@@ -43,7 +40,7 @@ export async function usuarioAtual(): Promise<Perfil | null> {
   const jwt = (await cookies()).get(COOKIE)?.value;
   if (!jwt) return null;
   try {
-    const { payload } = await jwtVerify(jwt, segredo());
+    const { payload } = await jwtVerify(jwt, await segredo());
     if (!payload.sub) return null;
     const r = await one<Perfil & { sessao_versao: number }>(
       'select id, email, nome, prof, whats, cidade, pix_tipo, pix_chave, pix_nome, cor, validade, sessao_versao from usuarios where id = $1',
