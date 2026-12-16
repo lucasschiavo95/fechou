@@ -45,5 +45,5 @@ export async function criarConta(_: Estado, f: FormData): Promise<Estado> {
     throw e;
   }
   await abrirSessao(id);
-  redirect('/painel/perfil?novo=1');
+  redirect('/painel/comecar');
 }

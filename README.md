@@ -7,6 +7,10 @@ O profissional monta o orçamento e manda um link pelo WhatsApp. O cliente abre 
 ## O que já funciona
 
 - Conta com e-mail e senha, com "Esqueci minha senha" por e-mail.
+- **Primeiro acesso guiado** (`/painel/comecar`), em 3 passos que dá para pular com "Fazer depois":
+  1. o negócio: nome, profissão (com sugestões), WhatsApp e cidade;
+  2. o Pix: tipo da chave em botões, conferência enquanto digita e um Pix de teste de R$ 1,00 para copiar;
+  3. o resumo, com a opção de já pôr a lista de serviços de exemplo da profissão e abrir o primeiro orçamento.
 - Perfil com nome, profissão, cidade, WhatsApp, chave Pix e cor da marca.
 - **Chave Pix conferida:**
   - celular com DDD e o 9;
@@ -15,7 +19,16 @@ O profissional monta o orçamento e manda um link pelo WhatsApp. O cliente abre 
   - chave aleatória.
 
   Se o tipo escolhido não bate com a chave, o app sugere o tipo certo. Depois de salvar, aparece um Pix de teste de R$ 1,00 para a pessoa pagar a si mesma e conferir.
-- Orçamento com itens, desconto, sinal de entrada (20% a 100%), data e endereço do serviço, validade e observações.
+- **Editor de orçamento** (`/painel/orcamento/novo` e `/painel/orcamento/<id>/editar`):
+  - cada item é um cartão com descrição, − e + para a quantidade, valor e subtotal;
+  - sinal (20% a 100%), data, endereço, desconto, validade e observações ficam em "Mais detalhes", com um resumo do que foi preenchido;
+  - total e "Salvar e enviar" ficam presos embaixo da tela;
+  - no Android, o nome e o WhatsApp do cliente podem vir dos contatos.
+- **Tela do orçamento** (`/painel/orcamento/<id>`), que abre depois de salvar:
+  - uma frase com o que fazer agora (mandar, lembrar, responder um pedido de mudança, conferir um pagamento, cobrar, mandar o recibo);
+  - o andamento em passos (criado, abriu, aprovou, sinal, pago);
+  - a mensagem que vai no WhatsApp e um botão grande para mandar;
+  - Pagamento, Serviço, PDF, Histórico e Mais opções em seções que abrem e fecham.
 - **Catálogo de serviços** (aba Serviços):
   - cadastra os serviços de sempre, com o preço;
   - quem está começando pode usar uma lista de exemplo da profissão (eletricista, encanador, pintor, diarista, beleza, montador, ar-condicionado, informática, pedreiro, jardineiro ou uma lista geral);
@@ -24,8 +37,9 @@ O profissional monta o orçamento e manda um link pelo WhatsApp. O cliente abre 
   - itens digitados à mão podem ser guardados no catálogo com um toque.
 - **Link do cliente** (`/o/<token>`):
   - mostra o orçamento;
-  - tem os botões "Aprovar" e "Quero mudar alguma coisa";
-  - gera o Pix com o valor certo: primeiro o sinal, depois o restante;
+  - mostra primeiro um resumo (total, sinal e data) e o botão "Aprovar" preso embaixo da tela; também dá para "Pedir uma mudança";
+  - o Pix aparece só depois de aprovar, com o valor certo: primeiro o sinal, depois o restante;
+  - no celular, o principal é "Copiar código Pix", com três passos, e o QR Code fica em "Pagar por outro aparelho"; no computador, o QR Code aparece direto;
   - tem o botão "Já paguei";
   - vira recibo quando o orçamento está pago;
   - tem os botões para baixar o PDF.
@@ -35,12 +49,12 @@ O profissional monta o orçamento e manda um link pelo WhatsApp. O cliente abre 
   - **recibo:** quando está pago, com o valor por extenso, a cidade, a data e o espaço para a assinatura.
 
   Orçamentos longos viram várias páginas numeradas. Depois de pago, o botão do WhatsApp manda o recibo.
-- **Painel:**
-  - lista dos orçamentos com a situação de cada um;
-  - totais a receber;
-  - botão do WhatsApp com a mensagem pronta (enviar, lembrar, cobrar o sinal ou cobrar);
-  - histórico de cada orçamento;
-  - quanto entrou no mês, com link para o faturamento.
+- **Início** (`/painel`):
+  - o que resolver agora, do mais urgente para o menos: cliente avisou que pagou, pediu mudança, serviço de hoje ou amanhã para confirmar, serviço que já passou sem pagar, sinal atrasado, orçamento que o cliente não abriu ou abriu e não respondeu; cada um com um botão para resolver ali;
+  - "Recebi o sinal" e "Marcar como pago" confirmam sem recarregar, com "Desfazer";
+  - a receber e recebido no mês, com link para Ganhos;
+  - lista dos orçamentos com filtros (Todos, Esperando, Aprovados, Pagos) e a situação com ícone.
+- **Menu:** no computador, abas no topo; no celular, embaixo (Início, Agenda, + novo orçamento, Serviços e Ganhos). Meus dados e Sair ficam no círculo com as iniciais.
 - **Agenda** (aba Agenda), com os serviços que têm data marcada no orçamento:
   - os próximos 7 dias numa tira e os serviços agrupados por dia, com hora, endereço (com link para o mapa), itens e situação do pagamento;
   - botão "Confirmar no WhatsApp" com a mensagem pronta; o app anota que a confirmação foi mandada e, se a data mudar, ela volta a ficar pendente;
@@ -48,7 +62,7 @@ O profissional monta o orçamento e manda um link pelo WhatsApp. O cliente abre 
   - aprovados ainda sem data e serviços dos últimos 60 dias que já passaram sem pagamento, com botão de cobrar;
   - no editor, um aviso quando já existe outro serviço no mesmo dia;
   - depois de aprovar, o cliente também pode pôr o serviço na agenda dele.
-- **Faturamento por mês** (`/painel/faturamento`):
+- **Ganhos por mês** (`/painel/faturamento`):
   - quanto entrou em cada mês, contando o sinal na data em que foi marcado como recebido e o resto na data em que foi marcado como pago (horário de Brasília);
   - comparação com o mês anterior, total do ano e quanto falta receber;
   - gráfico de colunas, em que passar o mouse ou o teclado mostra o valor;
@@ -147,13 +161,13 @@ O arquivo `.env.example` mostra as variáveis. Para testar localmente com um ban
 - `src/app/entrar`: login e criação de conta.
 - `src/app/recuperar`: "Esqueci minha senha" e a página que cria a senha nova.
 - `public/sw.js`: o service worker que mostra as notificações. `src/app/manifest.ts` permite instalar o app na tela de início.
-- `src/app/painel`: área do profissional (lista, editor de orçamento, catálogo de serviços, agenda, faturamento, perfil) e as ações no servidor.
+- `src/app/painel`: área do profissional (início, primeiro acesso, editor e tela do orçamento, catálogo de serviços, agenda, ganhos, perfil) e as ações no servidor.
 - `src/app/o/[token]`: a página pública que o cliente abre.
 - `src/lib`:
   - banco (`db.ts`, `schema.ts`, `dados.ts`);
   - sessão (`auth.ts`), segredos que o app cria e guarda no banco (`config.ts`), limite de tentativas (`limite.ts`), e-mail (`email.ts`) e avisos (`avisos.ts`);
   - Pix (`pix.ts`, com testes);
-  - regras do orçamento (`orc.ts`), cobrança e documentos (`cobranca.ts`), catálogo (`servicos.ts`, `exemplos.ts`);
+  - regras do orçamento (`orc.ts`), o que fazer agora e a situação de cada orçamento (`pendencias.ts`, com testes), cobrança e documentos (`cobranca.ts`), catálogo (`servicos.ts`, `exemplos.ts`);
   - faturamento (`faturamento.ts`, com testes) e agenda (`agenda.ts`, com testes);
   - PDF (`pdf.ts`, com pdfkit) e valor por extenso (`extenso.ts`, com testes);
   - formatação (`format.ts`).

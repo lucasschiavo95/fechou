@@ -54,7 +54,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
           {semPix && (
             <div className="pend forte">
               <div className="pend-t"><Icone nome="alerta" tam={22} /><div><b>{u.pix_chave ? 'Sua chave Pix tem um problema' : 'Cadastre sua chave Pix'}</b><small>{u.pix_chave ? (!pix.ok && pix.erro) || 'O cliente não consegue pagar pelo link.' : 'Sem ela, o cliente não consegue pagar pelo link.'}</small></div></div>
-              <div className="pend-b"><Link className="btn pri" href="/painel/perfil">{u.pix_chave ? 'Corrigir agora' : 'Cadastrar Pix'}</Link></div>
+              <div className="pend-b"><Link className="btn pri" href={u.pix_chave ? '/painel/perfil' : '/painel/comecar?passo=2'}>{u.pix_chave ? 'Corrigir agora' : 'Cadastrar Pix'}</Link></div>
             </div>
           )}
           {primeiras.map((p) => <Cartao key={p.tipo + p.o.id} p={p} link={link(p.o)} nome={u.nome} />)}

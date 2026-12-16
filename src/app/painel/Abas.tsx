@@ -18,7 +18,7 @@ export default function Abas() {
     h === '/painel' ? p === '/painel' || (p.startsWith('/painel/orcamento/') && !p.endsWith('/novo')) : p.startsWith(h);
   return (
     // No editor, o celular esconde o menu de baixo: a barra com o total e o botão de salvar fica no lugar.
-    <nav aria-label="Seções" className={`abas${p.endsWith('/novo') || p.endsWith('/editar') ? ' no-editor' : ''}`}>
+    <nav aria-label="Seções" className={`abas${p.endsWith('/novo') || p.endsWith('/editar') || p.startsWith('/painel/comecar') ? ' no-editor' : ''}`}>
       {ABAS.map(([h, t, ico]) => (
         <Link key={h} href={h} className={ico === 'mais' ? 'novo' : undefined} aria-current={ativa(h) ? 'page' : undefined}>
           <Icone nome={ico} tam={ico === 'mais' ? 26 : 22} traco={ico === 'mais' ? 2.6 : 2} />
