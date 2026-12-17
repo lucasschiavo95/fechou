@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   icons: { icon: '/icone-192.png', apple: '/icone-180.png' },
 };
 
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#ffcc29' };
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: [{ media: '(prefers-color-scheme: light)', color: '#ffffff' }, { media: '(prefers-color-scheme: dark)', color: '#121212' }] };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

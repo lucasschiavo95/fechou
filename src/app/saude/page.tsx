@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Marca from '@/components/Marca';
 import { q } from '@/lib/db';
 import { MIGRACOES } from '@/lib/schema';
 
@@ -39,7 +40,7 @@ export default async function Saude() {
   const tudoOk = itens.every((i) => i.ok || i.opcional);
   return (
     <>
-      <header className="top band"><div className="wrap"><Link href="/" className="marca">Fechou</Link></div></header>
+      <header className="top band"><div className="wrap"><Marca href="/" /></div></header>
       <main className="band saude">
         <h1>{tudoOk ? 'O site está funcionando' : 'Falta configurar uma coisa'}</h1>
         <p className="sub">Esta página confere o que o Fechou precisa para funcionar no ar. Não mostra senhas nem dados de ninguém.</p>

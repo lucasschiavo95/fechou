@@ -6,7 +6,7 @@ export default function Confirmar({ id, href, feito }: { id: string; href: strin
   const router = useRouter();
   return (
     <a
-      className="btn wa"
+      className="btn wa tom"
       href={href}
       onClick={() => {
         // keepalive: o pedido termina mesmo que o WhatsApp abra nesta aba.

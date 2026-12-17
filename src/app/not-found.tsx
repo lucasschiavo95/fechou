@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Marca from '@/components/Marca';
 
 export const metadata = { title: 'Página não encontrada · Fechou' };
 
@@ -6,7 +7,7 @@ export default function NaoEncontrado() {
   return (
     <>
       <header className="top band">
-        <div className="wrap"><Link href="/" className="marca">Fechou</Link></div>
+        <div className="wrap"><Marca href="/" /></div>
       </header>
       <main className="band nao-achou">
         <h1>Não achamos esta página</h1>

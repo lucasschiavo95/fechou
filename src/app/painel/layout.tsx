@@ -4,6 +4,7 @@ import { iniciais } from '@/lib/format';
 import { sair } from './acoes';
 import Abas from './Abas';
 import Conta from './Conta';
+import Marca from '@/components/Marca';
 import { Avisos } from '@/components/Aviso';
 
 export default async function PainelLayout({ children }: { children: React.ReactNode }) {
@@ -12,7 +13,7 @@ export default async function PainelLayout({ children }: { children: React.React
     <>
       <header className="top band">
         <div className="wrap">
-          <Link href="/painel" className="marca">Fechou</Link>
+          <Marca href="/painel" />
           <Abas />
           <Conta iniciais={iniciais(u.nome)} nome={u.nome} sair={sair} />
         </div>

@@ -1,3 +1,4 @@
+import Marca from '@/components/Marca';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { tokenValido } from '../acoes';
@@ -11,7 +12,7 @@ export default async function Redefinir({ params }: { params: Promise<{ token: s
   const valido = await tokenValido(token);
   return (
     <>
-      <header className="top band"><div className="wrap"><span className="marca">Fechou</span></div></header>
+      <header className="top band"><div className="wrap"><Marca /></div></header>
       <main className="band">
         <div className="wrap" style={{ maxWidth: 520 }}>
           {valido ? (

@@ -40,7 +40,7 @@ function Servico({ o, u, base, passado }: { o: Orcamento; u: Perfil; base: strin
         {aprovado && !passado && o.confirmado_em && <span className="tag bom">Confirmação enviada em {data(o.confirmado_em)}</span>}
       </div>
       <div className="ac">
-        {cobrar && <a className="btn wa" href={cobrar.href}>{cobrar.rotulo} no WhatsApp</a>}
+        {cobrar && <a className="btn wa tom" href={cobrar.href}>{cobrar.rotulo} no WhatsApp</a>}
         {!passado && aprovado && o.tel && <Confirmar id={o.id} href={linkWhats(o.tel, mensagemConfirmar(o, u.nome))} feito={!!o.confirmado_em} />}
         {!passado && <a className="btn" href={`/painel/agenda/${o.id}/ics`} download>Pôr na agenda do celular</a>}
         <Link className="btn" href={`/painel/orcamento/${o.id}`}>Abrir</Link>

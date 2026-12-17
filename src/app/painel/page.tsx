@@ -93,7 +93,7 @@ function Cartao({ p, link, nome }: { p: Pendencia; link: string; nome: string })
   const ref = `nº ${numero(o.numero)} · ${dinheiro(totais(o).total)}`;
   const abrir = <Link className="btn" href={`/painel/orcamento/${o.id}`}>Abrir</Link>;
   const m = mensagemEnvio(o, { nome }, link);
-  const zap = (rotulo: string, href = m.href) => <a className="btn wa" href={href}><Icone nome="zap" />{rotulo} no WhatsApp</a>;
+  const zap = (rotulo: string, href = m.href) => <a className="btn wa tom" href={href}><Icone nome="zap" />{rotulo} no WhatsApp</a>;
   let ico = 'alerta';
   let titulo: string;
   let sub: string;
