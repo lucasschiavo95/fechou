@@ -272,6 +272,11 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 
 /* Início: o que fazer agora */
 .inicio{max-width:760px}
+.ini-lado>:first-child{margin-top:16px}
+@media(min-width:1000px){
+  .inicio.dois{max-width:1120px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:48px;align-items:start}
+  .inicio.dois .ini-topo{grid-column:1/-1}
+}
 .inicio h1{font-size:clamp(26px,5vw,36px)}
 .pends{display:flex;flex-direction:column;gap:10px;margin-top:16px}
 .pend{border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px}

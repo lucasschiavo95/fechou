@@ -42,10 +42,12 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
   const resto = pend.slice(5);
 
   return (
-    <div className="inicio">
+    <div className={`inicio${semPix || pend.length > 0 ? ' dois' : ''}`}>
+      <header className="ini-topo">
       <h1>{saudacao(agora)}{u.nome ? `, ${primeiroNome(u.nome)}` : ''}</h1>
       <p className="sub">{total === 0 ? (lista.length ? 'Nada para resolver agora.' : 'Vamos ao primeiro orçamento?') : total === 1 ? '1 coisa para resolver' : `${total} coisas para resolver`}</p>
       {senha && <p className="ok" role="status">Senha nova salva.</p>}
+      </header>
 
       {(semPix || pend.length > 0) && (
         <section aria-label="Para fazer agora" className="pends">
@@ -65,6 +67,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
         </section>
       )}
 
+      <div className="ini-lado">
       {lista.length > 0 && <LigarAvisos vapid={vapid.publicKey} modo="inicio" />}
 
       <Link className="ganhos" href="/painel/faturamento">
@@ -83,6 +86,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
           {lista.length > 3 && <p className="ver-todos"><Link href="/painel/orcamentos">Ver todos os {lista.length} orçamentos</Link></p>}
         </>
       )}
+      </div>
     </div>
   );
 }
