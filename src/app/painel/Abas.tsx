@@ -8,14 +8,16 @@ const ABAS = [
   ['/painel', 'Início', 'inicio'],
   ['/painel/agenda', 'Agenda', 'agenda'],
   ['/painel/orcamento/novo', 'Novo orçamento', 'mais'],
-  ['/painel/servicos', 'Serviços', 'servicos'],
+  ['/painel/orcamentos', 'Orçamentos', 'doc'],
   ['/painel/faturamento', 'Ganhos', 'ganhos'],
 ] as const;
 
 export default function Abas() {
   const p = usePathname();
   const ativa = (h: string) =>
-    h === '/painel' ? p === '/painel' || (p.startsWith('/painel/orcamento/') && !p.endsWith('/novo')) : p.startsWith(h);
+    h === '/painel' ? p === '/painel'
+      : h === '/painel/orcamentos' ? p.startsWith('/painel/orcamentos') || (p.startsWith('/painel/orcamento/') && !p.endsWith('/novo'))
+      : p.startsWith(h);
   return (
     // No editor, o celular esconde o menu de baixo: a barra com o total e o botão de salvar fica no lugar.
     <nav aria-label="Seções" className={`abas${p.endsWith('/novo') || p.endsWith('/editar') || p.startsWith('/painel/comecar') ? ' no-editor' : ''}`}>

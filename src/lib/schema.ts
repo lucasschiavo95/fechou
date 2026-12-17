@@ -121,4 +121,7 @@ create table config (
 );
 `;
 
-export const MIGRACOES = [V1, V2, V3, V4, V5, V6];
+// Versão 7: o verde do orçamento ficou mais escuro, para o texto branco ser legível (contraste 5,4).
+const V7 = `update usuarios set cor = '#237a32' where cor = '#2f8a3b';`;
+
+export const MIGRACOES = [V1, V2, V3, V4, V5, V6, V7];

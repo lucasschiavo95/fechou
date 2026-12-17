@@ -3,7 +3,7 @@ import { useActionState } from 'react';
 import CamposPix from '@/components/CamposPix';
 import { salvarPerfil, type EstadoPerfil } from '../acoes';
 
-const CORES = [['#ffcc29', 'Amarelo'], ['#f26b1d', 'Laranja'], ['#d62828', 'Vermelho'], ['#1f5fbf', 'Azul'], ['#0e7c86', 'Petróleo'], ['#2f8a3b', 'Verde'], ['#111111', 'Preto']];
+const CORES = [['#ffcc29', 'Amarelo'], ['#f26b1d', 'Laranja'], ['#d62828', 'Vermelho'], ['#1f5fbf', 'Azul'], ['#0e7c86', 'Petróleo'], ['#237a32', 'Verde'], ['#111111', 'Preto']];
 
 export type Dados = { nome: string; prof: string; whats: string; cidade: string; pix_tipo: string; pix_chave: string; pix_nome: string; validade: string; cor: string };
 

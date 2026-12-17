@@ -11,10 +11,12 @@ const P: Record<string, React.ReactNode> = {
   inicio: <><path d="M3 11l9-7 9 7" /><path d="M5 10v10h14V10" /></>,
   agenda: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
   mais: <path d="M12 5v14M5 12h14" />,
+  doc: <><path d="M6 2.5h8l4 4V21.5H6z" /><path d="M14 2.5v4h4M9 12h6M9 16h6" /></>,
   servicos: <><path d="M8 6h13M8 12h13M8 18h13" /><path d="M3 6h.01M3 12h.01M3 18h.01" /></>,
   ganhos: <><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></>,
   zap: <path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.4A9 9 0 1 1 21 12z" />,
   seta: <path d="M9 6l6 6-6 6" />,
+  sino: <><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" /><path d="M10 20.5a2 2 0 0 0 4 0" /></>,
   dinheiro: <><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /></>,
 };
 

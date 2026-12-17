@@ -6,6 +6,8 @@ import { exemplosPara } from '@/lib/exemplos';
 import { dinheiro } from '@/lib/format';
 import { Negocio, Pix } from './Passos';
 import { terminar } from './acoes';
+import { chavesVapid } from '@/lib/config';
+import LigarAvisos from '../LigarAvisos';
 
 export const metadata = { title: 'Começar · Fechou' };
 
@@ -19,6 +21,7 @@ export default async function Comecar({ searchParams }: { searchParams: Promise<
   const temPix = pixOk.ok && !!pixOk.chave;
   const catalogo = n === 3 ? await listarServicos(u.id) : [];
   const exemplos = exemplosPara(u.prof);
+  const vapid = n === 3 ? (await chavesVapid()).publicKey : null;
   return (
     <div className="comecar">
       <div className="com-topo">
@@ -42,6 +45,7 @@ export default async function Comecar({ searchParams }: { searchParams: Promise<
               <span><b>Pôr {exemplos.length} serviços comuns na minha lista</b><small>{exemplos.slice(0, 4).map(([s, p]) => `${s} (${dinheiro(p)})`).join(', ')}{exemplos.length > 4 ? ' e outros' : ''}. Depois você muda os nomes e os preços.</small></span>
             </label>
           )}
+          <LigarAvisos vapid={vapid} modo="passo" />
           <div className="com-barra"><button className="pri grande">Criar meu primeiro orçamento</button><small>Você pode mudar tudo isso depois em Meus dados.</small></div>
         </form>
       )}

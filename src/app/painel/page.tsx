@@ -1,30 +1,31 @@
 import Link from 'next/link';
 import { exigirUsuario } from '@/lib/auth';
 import { listarOrcamentos, origem } from '@/lib/dados';
-import { agendaTexto, data, dinheiro } from '@/lib/format';
+import { dinheiro } from '@/lib/format';
 import { devido, etapa, linkWhats, numero, primeiroNome, totais, valorSinal, type Orcamento } from '@/lib/orc';
 import { anoMes, MESES, pagamentosDe } from '@/lib/faturamento';
 import { conferirChave } from '@/lib/pix';
 import { lerAgenda, mensagemConfirmar } from '@/lib/agenda';
-import { grupo, pendencias, saudacao, situacao, type Filtro, type Pendencia } from '@/lib/pendencias';
+import { pendencias, saudacao, type Pendencia } from '@/lib/pendencias';
 import Icone from '@/components/Icone';
 import { BotaoAcao } from '@/components/Aviso';
 import { marcarSinal, mudarStatus } from './acoes';
 import { mensagemEnvio } from './mensagens';
 import Confirmar from './agenda/Confirmar';
+import ListaOrcamentos from './ListaOrcamentos';
+import LigarAvisos from './LigarAvisos';
+import { chavesVapid } from '@/lib/config';
 
 export const metadata = { title: 'Início · Fechou' };
 
-const FILTROS: [Filtro, string][] = [['todos', 'Todos'], ['esperando', 'Esperando'], ['aprovados', 'Aprovados'], ['pagos', 'Pagos']];
 const ha = (n: number) => (n <= 1 ? 'há 1 dia' : `há ${n} dias`);
 
-export default async function Painel({ searchParams }: { searchParams: Promise<{ senha?: string; f?: string }> }) {
+export default async function Painel({ searchParams }: { searchParams: Promise<{ senha?: string }> }) {
   const u = await exigirUsuario();
-  const { senha, f } = await searchParams;
-  const filtro: Filtro = FILTROS.some(([k]) => k === f) ? (f as Filtro) : 'todos';
+  const { senha } = await searchParams;
   const pix = conferirChave(u.pix_tipo, u.pix_chave);
   const agora = new Date();
-  const [lista, base] = await Promise.all([listarOrcamentos(u.id), origem()]);
+  const [lista, base, vapid] = await Promise.all([listarOrcamentos(u.id), origem(), chavesVapid()]);
   const link = (o: Orcamento) => `${base}/o/${o.token}`;
 
   const pend = pendencias(lista, agora);
@@ -34,9 +35,6 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
     .flatMap(pagamentosDe)
     .filter((p) => { const m = anoMes(p.data); return m.ano === hoje.ano && m.mes === hoje.mes; })
     .reduce((a, p) => a + p.valor, 0);
-  const contagem = { todos: lista.length, esperando: 0, aprovados: 0, pagos: 0 } as Record<Filtro, number>;
-  for (const o of lista) { const g = grupo(o, agora); if (g) contagem[g]++; }
-  const visiveis = filtro === 'todos' ? lista : lista.filter((o) => grupo(o, agora) === filtro);
 
   const semPix = !u.pix_chave || !pix.ok;
   const total = pend.length + (semPix ? 1 : 0);
@@ -67,6 +65,8 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
         </section>
       )}
 
+      {lista.length > 0 && <LigarAvisos vapid={vapid.publicKey} modo="inicio" />}
+
       <Link className="ganhos" href="/painel/faturamento">
         <span><b>{dinheiro(aReceber)}</b><small>a receber</small></span>
         <span><b>{dinheiro(recebidoMes)}</b><small>recebido em {MESES[hoje.mes - 1]}</small></span>
@@ -74,40 +74,13 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
         <span className="sr-only">Ver ganhos por mês</span>
       </Link>
 
-      <h2 className="inicio-h2">Orçamentos</h2>
+      <h2 className="inicio-h2">Últimos orçamentos</h2>
       {!lista.length ? (
         <div className="empty"><b>Nenhum orçamento ainda</b>Crie o primeiro e mande o link para o cliente aprovar.<div className="acts" style={{ justifyContent: 'center' }}><Link className="btn pri" href="/painel/orcamento/novo">Criar orçamento</Link></div></div>
       ) : (
         <>
-          <nav className="filtros" aria-label="Filtrar orçamentos">
-            {FILTROS.map(([k, r]) => (
-              <Link key={k} href={k === 'todos' ? '/painel' : `/painel?f=${k}`} aria-current={filtro === k ? 'page' : undefined} scroll={false}>
-                {r}{k !== 'todos' && contagem[k] > 0 && <b> {contagem[k]}</b>}
-              </Link>
-            ))}
-          </nav>
-          {!visiveis.length ? (
-            <p className="note">Nenhum orçamento aqui.</p>
-          ) : (
-            <ul className="lista">
-              {visiveis.map((o) => {
-                const s = situacao(o, agora);
-                const det = o.status === 'aprovado' ? (etapa(o) === 'sinal' ? `aguarda sinal de ${dinheiro(valorSinal(o))}` : `falta ${dinheiro(devido(o))}`) : o.status === 'pago' ? data(o.pago_em) : '';
-                return (
-                  <li key={o.id}>
-                    <Link href={`/painel/orcamento/${o.id}`}>
-                      <span className="lin-1">
-                        <b>{o.cliente || 'Cliente sem nome'}</b>
-                        <span className={`st ${s.tom}`}><Icone nome={s.icone} tam={15} traco={2.4} />{s.t}{det && <span className="mut"> · {det}</span>}</span>
-                        <small>nº {numero(o.numero)} · {data(o.criado_em)}{o.agenda && o.status !== 'recusado' && o.status !== 'pago' ? ` · serviço ${agendaTexto(o.agenda)}` : ''}</small>
-                      </span>
-                      <b className="amt">{dinheiro(totais(o).total)}</b>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+          <ListaOrcamentos lista={lista.slice(0, 3)} agora={agora} />
+          {lista.length > 3 && <p className="ver-todos"><Link href="/painel/orcamentos">Ver todos os {lista.length} orçamentos</Link></p>}
         </>
       )}
     </div>

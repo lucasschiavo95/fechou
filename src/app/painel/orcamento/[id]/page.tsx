@@ -147,7 +147,7 @@ export default async function PaginaOrcamento({ params, searchParams }: { params
   return (
     <div className="env">
       <div className="env-top">
-        <Link href="/painel">← Início</Link>
+        <Link href="/painel/orcamentos">← Orçamentos</Link>
         <Link className="btn" href={`/painel/orcamento/${o.id}/editar`}>Editar</Link>
       </div>
 

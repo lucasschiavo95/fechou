@@ -22,6 +22,7 @@ export default function Conta({ iniciais, nome, sair }: { iniciais: string; nome
       <summary aria-label="Meus dados e sair">{iniciais || '?'}</summary>
       <div className="conta-menu">
         {nome && <p>{nome}</p>}
+        <Link href="/painel/servicos" aria-current={p.startsWith('/painel/servicos') ? 'page' : undefined}>Meus serviços</Link>
         <Link href="/painel/perfil" aria-current={p.startsWith('/painel/perfil') ? 'page' : undefined}>Meus dados</Link>
         <form action={sair}><button>Sair</button></form>
       </div>

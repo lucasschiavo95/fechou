@@ -29,7 +29,7 @@ O profissional monta o orçamento e manda um link pelo WhatsApp. O cliente abre 
   - o andamento em passos (criado, abriu, aprovou, sinal, pago);
   - a mensagem que vai no WhatsApp e um botão grande para mandar;
   - Pagamento, Serviço, PDF, Histórico e Mais opções em seções que abrem e fecham.
-- **Catálogo de serviços** (aba Serviços):
+- **Catálogo de serviços** (Meus serviços, no círculo com as iniciais):
   - cadastra os serviços de sempre, com o preço;
   - quem está começando pode usar uma lista de exemplo da profissão (eletricista, encanador, pintor, diarista, beleza, montador, ar-condicionado, informática, pedreiro, jardineiro ou uma lista geral);
   - no orçamento, os serviços aparecem como botões: um toque adiciona o item com o preço, e tocar de novo soma 1 na quantidade;
@@ -54,7 +54,8 @@ O profissional monta o orçamento e manda um link pelo WhatsApp. O cliente abre 
   - "Recebi o sinal" e "Marcar como pago" confirmam sem recarregar, com "Desfazer";
   - a receber e recebido no mês, com link para Ganhos;
   - lista dos orçamentos com filtros (Todos, Esperando, Aprovados, Pagos) e a situação com ícone.
-- **Menu:** no computador, abas no topo; no celular, embaixo (Início, Agenda, + novo orçamento, Serviços e Ganhos). Meus dados e Sair ficam no círculo com as iniciais.
+- **Menu:** no computador, abas no topo; no celular, embaixo (Início, Agenda, + novo orçamento, Orçamentos e Ganhos). O Início mostra o que resolver e os últimos orçamentos; a lista completa, com filtros, fica em Orçamentos. Meus serviços, Meus dados e Sair ficam no círculo com as iniciais.
+- **Avisos no celular:** o primeiro acesso oferece ligar as notificações, e o Início lembra enquanto estiverem desligadas (com "Agora não" para dispensar).
 - **Agenda** (aba Agenda), com os serviços que têm data marcada no orçamento:
   - os próximos 7 dias numa tira e os serviços agrupados por dia, com hora, endereço (com link para o mapa), itens e situação do pagamento;
   - botão "Confirmar no WhatsApp" com a mensagem pronta; o app anota que a confirmação foi mandada e, se a data mudar, ela volta a ficar pendente;

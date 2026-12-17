@@ -27,7 +27,17 @@ export function corValida(c: string) {
   return /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#ffcc29';
 }
 
-export function tintaSobre(c: string) {
+// Luminância relativa (WCAG) de uma cor #rrggbb.
+function luz(c: string) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(corValida(c).slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? '#111111' : '#ffffff';
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+export const contraste = (a: string, b: string) => {
+  const [x, y] = [luz(a), luz(b)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+};
+
+// Texto sobre a cor do profissional: preto ou branco, o que for mais legível.
+export function tintaSobre(c: string) {
+  return contraste('#111111', c) >= contraste('#ffffff', c) ? '#111111' : '#ffffff';
 }
