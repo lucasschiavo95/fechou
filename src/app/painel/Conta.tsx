@@ -2,8 +2,9 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
+import EscolherTema from '@/components/Tema';
 
-// Círculo com as iniciais: abre Meus dados e Sair. Fecha ao trocar de página, ao tocar fora ou com Esc.
+// Círculo com as iniciais: abre Meus serviços, Meus dados, a aparência e Sair. Fecha ao trocar de página, ao tocar fora ou com Esc.
 export default function Conta({ iniciais, nome, sair }: { iniciais: string; nome: string; sair: () => Promise<void> }) {
   const ref = useRef<HTMLDetailsElement>(null);
   const p = usePathname();
@@ -19,11 +20,12 @@ export default function Conta({ iniciais, nome, sair }: { iniciais: string; nome
   }, []);
   return (
     <details className="conta" ref={ref}>
-      <summary aria-label="Meus dados e sair">{iniciais || '?'}</summary>
+      <summary aria-label="Conta: meus dados, aparência e sair">{iniciais || '?'}</summary>
       <div className="conta-menu">
         {nome && <p>{nome}</p>}
         <Link href="/painel/servicos" aria-current={p.startsWith('/painel/servicos') ? 'page' : undefined}>Meus serviços</Link>
         <Link href="/painel/perfil" aria-current={p.startsWith('/painel/perfil') ? 'page' : undefined}>Meus dados</Link>
+        <EscolherTema />
         <form action={sair}><button>Sair</button></form>
       </div>
     </details>

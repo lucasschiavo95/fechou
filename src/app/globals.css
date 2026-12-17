@@ -46,11 +46,20 @@ button:disabled{opacity:.6;cursor:default}
 .conta{position:relative}
 .conta summary{list-style:none;width:40px;height:40px;border-radius:50%;background:var(--soft);color:var(--ink);border:1px solid var(--line);display:grid;place-items:center;font-weight:800;font-size:15px;cursor:pointer}
 .conta summary::-webkit-details-marker{display:none}
-.conta-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:30;min-width:200px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.conta-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:30;min-width:260px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
 .conta-menu p{margin:0;padding:10px 12px 6px;font-size:13px;color:var(--mut);font-weight:600}
 .conta-menu a,.conta-menu button{display:flex;width:100%;min-height:44px;align-items:center;justify-content:flex-start;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--ink);font-weight:700;font-size:15px;text-decoration:none}
 .conta-menu a:hover,.conta-menu button:hover{background:var(--soft)}
 .conta-menu form{margin:0}
+:root[data-tema=claro]{color-scheme:light}
+:root[data-tema=escuro]{color-scheme:dark}
+.tema{border-block:1px solid var(--line);margin:6px 0;padding:4px 6px 10px}
+.conta-menu .tema p{padding:8px 6px 6px}
+.tema-ops{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:3px;background:var(--soft);border-radius:10px;padding:3px}
+.tema-ops label{position:relative;min-height:40px;display:grid;place-items:center;padding:0 6px;font-size:13px;font-weight:700;color:var(--mut);border-radius:8px;cursor:pointer}
+.tema-ops input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.tema-ops label:has(:checked){background:light-dark(#ffffff,#3a3a35);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.tema-ops label:has(:focus-visible){outline:2px solid var(--ring);outline-offset:1px}
 /* Celular: o topo fica só com a marca e o círculo; as abas vão para baixo, presas na tela. */
 @media(max-width:700px){
   .top{padding-block:6px}
