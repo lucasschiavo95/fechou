@@ -144,7 +144,7 @@ export default async function PaginaCliente({ params }: P) {
         <div><b>{dono.nome || 'Orçamento'}</b><span>{[dono.prof, dono.cidade].filter(Boolean).join(' · ')}</span></div>
       </header>
       <div className="cl-corpo">
-        {ehDono && <p className="tag alerta">Você está vendo como o cliente vê. Sua visita não conta como “cliente abriu”.</p>}
+        {ehDono && <p className="tag">Você está vendo como o cliente vê. Sua visita não conta como “cliente abriu”.</p>}
 
         {e === 'pago' ? (
           <p className="chip bom" role="status"><Check />Pago em {data(o.pago_em)}. Obrigado!</p>
