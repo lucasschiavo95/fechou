@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Marca from '@/components/Marca';
-import { q } from '@/lib/db';
+import { nomesDeBanco, q, urlDoBanco } from '@/lib/db';
 import { MIGRACOES } from '@/lib/schema';
 
 export const dynamic = 'force-dynamic';
@@ -24,14 +24,14 @@ function motivo(e: unknown): string {
 
 export default async function Saude() {
   const itens: Item[] = [];
-  const temUrl = !!(process.env.DATABASE_URL || process.env.POSTGRES_URL);
+  const temUrl = !!urlDoBanco();
   try {
     const [r] = await q<{ v: number }>('select coalesce(max(versao), 0)::int as v from migracoes');
     const v = r?.v ?? 0;
     itens.push({ ok: v === MIGRACOES.length, titulo: 'Banco de dados', texto: v === MIGRACOES.length ? (temUrl ? 'Conectado e atualizado.' : 'Usando o banco local de teste (sem DATABASE_URL).') : `Conectado, mas na versão ${v} de ${MIGRACOES.length}. Recarregue a página.` });
   } catch (e) {
     console.error('Saúde: banco com problema:', e);
-    itens.push({ ok: false, titulo: 'Banco de dados', texto: temUrl ? motivo(e) : 'Falta o banco: na Vercel, abra Storage, crie um banco Neon, ligue ao projeto e publique de novo (Deployments → Redeploy).' });
+    itens.push({ ok: false, titulo: 'Banco de dados', texto: temUrl ? motivo(e) : `Falta o banco: na Vercel, abra Storage, crie um banco Neon, ligue ao projeto (marcando Production) e publique de novo (Deployments → Redeploy). Esta versão do site é de ${process.env.VERCEL_ENV === 'production' ? 'produção (Production)' : process.env.VERCEL_ENV === 'preview' ? 'teste (Preview)' : 'outro ambiente'}. Variáveis de banco que ela recebeu: ${nomesDeBanco().join(', ') || 'nenhuma'}.` });
   }
   const email = !!process.env.RESEND_API_KEY;
   itens.push({ ok: email, opcional: true, titulo: 'E-mail', texto: email ? 'Ligado: "Esqueci minha senha" e os avisos por e-mail funcionam.' : 'Desligado. Sem ele, "Esqueci minha senha" não manda e-mail. Veja "E-mail" no README.' });
